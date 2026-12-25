@@ -237,6 +237,9 @@ async function post(p, item, reserve) {
     .waitFor();
   return { sha, url };
 }
+function deployed(html, date) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && html.includes('<article data-id="' + date + '">') && html.includes('</article>');
+}
 async function publish(p, password) {
   stage = "publication history";
   if (!(await github("/git/ref/heads/" + branch)))
@@ -256,7 +259,7 @@ async function publish(p, password) {
   const read = (dir) => fs.readFileSync(dir + "/" + day + ".md", "utf8");
   const item = prepare(day, read("note"), read("ideas"));
   const site = await fetch(item.link);
-  ensure(site.ok && (await site.text()).includes("<article>"));
+  ensure(site.ok && deployed(await site.text(), day));
   // Fail closed across runs. Never loop on a login challenge.
   stage = "authentication paused; review the last cloud login";
   const authPath = "/contents/history/auth.json";
@@ -286,4 +289,4 @@ async function publish(p, password) {
   await record({ status: "published", url, title: item.title }, sha);
   console.log("Published", url);
 }
-module.exports = { prepare, post, authFailure };
+module.exports = { prepare, post, authFailure, deployed };
