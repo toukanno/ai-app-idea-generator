@@ -920,3 +920,84 @@ aside button {
     display: none;
   }
 }
+#memo {
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  margin-top: 26px;
+  color: var(--ink);
+  scroll-margin: 12px;
+}
+.memo-title,
+.memo-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.memo-title {
+  justify-content: space-between;
+}
+.memo-title h2 {
+  font-size: 21px;
+}
+#memo p,
+#memo small {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 12px 0;
+  display: block;
+}
+#memo label {
+  display: block;
+  margin: 16px 0 6px;
+  font-weight: bold;
+  font-size: 14px;
+}
+#memo textarea,
+#memo pre {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 6px 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+  background: var(--paper);
+  padding: 12px;
+  resize: vertical;
+}
+#memo pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid var(--purple);
+  border-radius: 0;
+  margin: 20px 0;
+}
+#memo button {
+  font-size: 14px;
+  color: var(--purple);
+  padding: 8px 0;
+}
+#memo [data-copy] {
+  background: #6140df;
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px 19px;
+}
+#memo [disabled] {
+  opacity: 0.5;
+}
+#memo [data-clear] {
+  margin-left: auto;
+  color: var(--sub);
+}
+#memo small {
+  margin-bottom: 0;
+}

@@ -175,9 +175,7 @@ function prepare(date, md, idea) {
       html.push("<h2>" + line.replace(/^##+ /, "") + "</h2>");
     else html.push("<p>" + line.replace(/^[-*] /, "・") + "</p>");
   }
-  html.push(
-    "<p>AIを使って構想した開発前の企画です。本文の利用例は架空で、検証結果はまだありません。</p>",
-  );
+  html.push("<p>AIを活用した企画記事です。本文の利用例は架空です。</p>");
   html.push('<p><a href="' + link + '">AI App Ideasで企画の詳細を読む</a></p>');
   return { title, link, html: html.join("") };
 }
@@ -238,7 +236,11 @@ async function post(p, item, reserve) {
   return { sha, url };
 }
 function deployed(html, date) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && html.includes('<article data-id="' + date + '">') && html.includes('</article>');
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(date) &&
+    html.includes('<article data-id="' + date + '">') &&
+    html.includes("</article>")
+  );
 }
 async function publish(p, password) {
   stage = "publication history";

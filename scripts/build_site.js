@@ -140,7 +140,7 @@ for (const e of entries) {
       `<div class="detail"><a class="back" href="../index.html#ideas">${i.ArrowLeft} 一覧に戻る</a>
  <section class="feature ${e.type}"><div><div class="meta">${date(e)} · ${e.cat}</div><h1>${e.title}</h1><p>${e.desc}</p>
  <div class="actions">${save(e)}<button id="copy">${i.Link2} リンクをコピー</button></div></div>${art(e).replace('src="art', 'src="../art')}</section>
- <div class="columns"><article data-id="${e.id}">${article(content)}</article>${panel}</div>
+ ${e.id === "2026-12-26" ? fs.readFileSync(path.join(__dirname, "memo.html"), "utf8") : ""}<div class="columns"><article data-id="${e.id}">${article(content)}</article>${panel}</div>
  <section class="more"><h2>あわせて読みたい</h2><div>${related.map((x) => `<a class="${x.type}" href="${x.id}.html">${art(x).replace('src="art', 'src="../art')}<span>${x.title}</span>${i.ArrowRight}</a>`).join("")}</div></section></div>`,
       e,
     ),

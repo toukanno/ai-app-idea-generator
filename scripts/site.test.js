@@ -94,3 +94,38 @@ test("mobile search, reading list, plan export, copy and display preferences", a
     await b.close();
   }
 });
+test("memo preview, clipboard, local persistence and removal", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (s) => (window.copied = s) },
+      }),
+    );
+    await p.setViewportSize({ width: 360, height: 780 });
+    p.setDefaultTimeout(6500);
+    await p.goto(base + "ideas/2026-12-26.html");
+    await p.locator("#memo textarea").first().fill("通信は1回");
+    await p.reload();
+    assert.equal(
+      await p.locator("#memo textarea").first().inputValue(),
+      "通信は1回",
+    );
+    await p.click("[data-example]");
+    await p.click("[data-copy]");
+    assert.match(await p.evaluate(() => window.copied), /console.trace/);
+    await p.click("[data-undo]");
+    assert.equal(
+      await p.locator("#memo textarea").first().inputValue(),
+      "通信は1回",
+    );
+    p.once("dialog", (d) => d.accept());
+    await p.click("[data-clear]");
+    await p.reload();
+    assert.equal(await p.locator("#memo textarea").first().inputValue(), "");
+    assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+  } finally {
+    await b.close();
+  }
+});

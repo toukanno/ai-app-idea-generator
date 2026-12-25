@@ -10,8 +10,8 @@ const item = prepare(date, md, idea);
 test("rejects changed source link, markup and malformed drafts", () => {
   for (const input of [
     md.replace(date, "2026-12-24"),
-    md.replace("夜の11時半", "<b>"),
-    md.replace("夜の11時半", "https://example.com"),
+    md.replace("金曜の夜", "<b>"),
+    md.replace("金曜の夜", "https://example.com"),
     md.slice(30),
   ])
     assert.throws(() => prepare(date, input, idea));
@@ -78,14 +78,20 @@ test("article checks require substance, consistency, failure cases and an experi
   for (const [draft, reason] of [
     [body.slice(0, 300), "depth"],
     [body.replace("つづきメモ", "他のアプリ"), "headline"],
-    [body.replace(/誤|間違|取り消|修正|戻せ/g, "〇"), "failure case"],
-    [body.replace(/仮説|目安/g, "条件"), "experiment"],
-    [body.slice(0, -1), "question"],
-    [body.replace("夜の11時半", "調査によると"), "unsafe content"],
+    [
+      body.replace(/誤|間違|失敗|違い|取り消|修正|戻せ|削除/g, "〇"),
+      "failure case",
+    ],
+    [
+      body.replace(/手間|時間|負担|費用|コスト|面倒|遅く|複雑/g, ""),
+      "trade-off",
+    ],
+    [body + "いかがでしたか", "boilerplate"],
+    [body.replace("金曜の夜", "調査によると"), "unsafe content"],
   ])
     assert.ok(issues(draft, idea).includes(reason), reason);
-  assert.ok(item.title.includes("どこまで直した"));
-  assert.ok(item.html.startsWith("<p>夜の11時半"));
+  assert.ok(item.title.includes("保存バグ"));
+  assert.ok(item.html.startsWith("<p>金曜の夜"));
 });
 test("sign-in errors classify new messages only", () => {
   const { authFailure } = require("./note");

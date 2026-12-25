@@ -32,7 +32,7 @@ test("a thin draft is revised before saving and same-day generation is idempoten
     const files = fs.readdirSync(path.join(root, "ideas"));
     assert.equal(files.length, 1);
     const draft = fs.readFileSync(path.join(root, "note", files[0]), "utf8");
-    assert.ok(draft.includes("付箋で試せる"));
+    assert.ok(draft.includes("いつものメモ帳"));
     assert.ok(draft.endsWith(files[0].replace(".md", ".html") + "\n"));
     const second = generate();
     assert.equal(second.status, 0);
