@@ -38,13 +38,14 @@ if (memo) {
   fields.forEach((f) => f.addEventListener("input", save));
   let previous;
   memo.querySelector("[data-example]").onclick = () => {
-    previous = fields.map((f) => f.value);
+    previous ??= fields.map((f) => f.value);
     restore(examples);
     memo.querySelector("[data-undo]").hidden = false;
     notice.textContent = "記入例を表示中。入力すると保存されます。";
   };
   memo.querySelector("[data-undo]").onclick = () => {
     restore(previous);
+    previous = null;
     save();
     memo.querySelector("[data-undo]").hidden = true;
   };
@@ -68,6 +69,13 @@ if (memo) {
     restore([]);
     memo.querySelector("[data-undo]").hidden = true;
     notice.textContent = "消去しました";
+  };
+  memo.capture = () => ({ values: fields.map((f) => f.value) });
+  memo.loadRecord = (r) => {
+    previous = fields.map((f) => f.value);
+    restore(r.values);
+    memo.querySelector("[data-undo]").hidden = false;
+    notice.textContent = "履歴を表示中。編集すると下書きに保存されます。";
   };
   update();
 }

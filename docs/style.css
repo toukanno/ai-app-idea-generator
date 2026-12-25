@@ -1553,3 +1553,472 @@ header input::placeholder {
     display: none;
   }
 }
+
+/* Article workspace */
+.reader {
+  background: color-mix(in srgb, var(--soft) 55%, var(--paper));
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  padding: 21px 0 75px;
+  color: #fff;
+}
+.cover:before,
+.cover:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.cover:before {
+  background: var(--night);
+  box-shadow: 0 0 0 100vmax var(--night);
+  clip-path: inset(0 -100vmax);
+}
+.cover:after {
+  background:
+    radial-gradient(#70ffdc40 1px, transparent 1px) 0 0/18px 18px,
+    radial-gradient(ellipse closest-side, #11756688, transparent);
+  left: 54%;
+  right: -7%;
+  mask-image: radial-gradient(ellipse closest-side, black 50%, transparent);
+}
+.cover .back {
+  color: #bcd0d9;
+  margin: 0 0 20px;
+  font-size: 13px;
+}
+.cover .feature {
+  background: none;
+  padding: 0;
+  color: white;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  gap: 20px;
+}
+.cover .meta {
+  gap: 16px;
+  color: #bccbd4;
+  font-size: 13px;
+}
+.cover .meta span {
+  color: #72f6d1;
+  background: #18504987;
+  border: 1px solid #347164;
+  padding: 3px 11px;
+  border-radius: 6px;
+}
+.cover .feature h1 {
+  font-size: clamp(30px, 3.6vw, 48px);
+  margin: 14px 0 8px;
+}
+.cover p {
+  color: #d0e0e8;
+  font-size: 16px;
+}
+.cover img {
+  height: 204px;
+  filter: drop-shadow(0 10px 15px #030d1777);
+}
+.cover .actions {
+  flex-wrap: wrap;
+  margin-top: 20px;
+  gap: 10px;
+}
+.cover .actions :is(a, button, #copy) {
+  border: 1px solid #ffffff42;
+  border-radius: 9px;
+  color: white;
+  background: #ffffff05;
+  height: 42px;
+  font-size: 14px;
+  gap: 8px;
+  padding: 0 15px;
+  width: auto;
+}
+.cover .actions .save {
+  padding: 0;
+  width: 42px;
+}
+.cover
+  .actions
+  :is(
+    a:first-child,
+    a:hover,
+    button:hover,
+    #copy:hover,
+    [aria-pressed="true"]
+  ) {
+  background: #65f5cf;
+  color: #072630;
+  border-color: transparent;
+}
+.reader :is(#tool, #memo) {
+  position: relative;
+  margin: -40px 0 0;
+  background: var(--paper);
+  box-shadow: 0 12px 40px #0923360a;
+  border-radius: 18px;
+  padding: clamp(18px, 3vw, 34px);
+}
+.reader :is(.tool-head, .memo-title) h2 {
+  font-size: clamp(21px, 2vw, 27px);
+}
+.reader :is(.tool-head, .memo-title) h2:before {
+  content: "";
+  display: inline-block;
+  height: 0.88em;
+  width: 5px;
+  border-radius: 4px;
+  background: #0bc499;
+  margin-right: 11px;
+  vertical-align: -1px;
+}
+.reader :is(#tool, #memo) > p {
+  font-size: 14px;
+  margin: 10px 0 23px;
+  line-height: 1.8;
+}
+.reader :is(#tool, #memo) button {
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.reader :is(#tool, #memo) :is([data-example], [data-demo]) {
+  background: var(--soft);
+  color: var(--purple);
+  border: 1px solid var(--line);
+}
+.reader :is(#tool, #memo) button:not(:disabled):hover {
+  box-shadow: 0 0 0 2px var(--purple);
+}
+.tool-body {
+  gap: clamp(20px, 3vw, 36px);
+}
+.tool-body > div {
+  min-width: 0;
+}
+.reader #memo label,
+.reader #tool label {
+  font-size: 14px;
+  margin: 0 0 15px;
+}
+.reader :is(#memo, #tool) :is(textarea, select, input:not([type="checkbox"])) {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 11px 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--ink);
+  width: 100%;
+  display: block;
+  margin-top: 6px;
+}
+.reader :is(#memo, #tool) :is(input, textarea, select):focus {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+.reader .tool-result {
+  margin: 0;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 14px;
+  align-self: start;
+}
+.reader .tool-result h3 {
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.reader .tool-result h3:before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: #16bb94;
+  border-radius: 100%;
+  box-shadow: 0 0 0 4px #00b1931a;
+}
+.reader :is(#tool, #memo) pre {
+  min-height: 74px;
+  font-size: 15px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+  max-height: 445px;
+  overflow: auto;
+}
+.reader #tool pre:first-line {
+  font-weight: 700;
+}
+.reader :is(#tool, #memo) :is([data-copy], [data-copy-result]) {
+  width: 100%;
+  background: #00735b;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+}
+.reader :is(#tool, #memo) .studio-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.reader :is(#tool, #memo) .studio-actions button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 9px 3px;
+  font-size: 13px;
+  white-space: normal;
+}
+.reader :is(#tool, #memo) small {
+  font-size: 12px;
+  display: block;
+  margin: 16px 0;
+  color: var(--sub);
+}
+.records,
+.proposal {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--purple);
+}
+.records span {
+  font-size: 12px;
+  margin-left: 8px;
+}
+[data-list] {
+  margin-top: 12px;
+  color: var(--sub);
+  max-height: 300px;
+  overflow: auto;
+}
+[data-list] > div {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+  gap: 6px;
+}
+.reader :is(#tool, #memo) [data-list] button:first-child {
+  flex: 1;
+  text-align: left;
+  justify-content: start;
+  white-space: normal;
+  min-width: 0;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  overflow-wrap: anywhere;
+}
+[data-chart] > div {
+  display: grid;
+  grid-template-columns: auto minmax(20px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 12px 0;
+}
+meter {
+  width: 100%;
+  height: 15px;
+}
+meter::-webkit-meter-optimum-value {
+  background: #0bba93;
+}
+[data-week] {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-week] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.reader #tool [data-week] button {
+  padding: 10px;
+  font-size: 13px;
+}
+.reader #tool [data-week] button[aria-pressed="true"] {
+  color: white;
+  background: #00735b;
+}
+.reader #tool [data-checks] label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 8px;
+  background: var(--paper);
+  border-radius: 6px;
+  cursor: pointer;
+}
+[data-checks] label:has(:checked) {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+#guide {
+  scroll-margin: 20px;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+}
+#guide h2 {
+  letter-spacing: -0.025em;
+  line-height: 1.55;
+}
+#guide article p {
+  margin: 12px 0 20px;
+}
+#guide aside {
+  background: var(--paper);
+}
+#guide .proposal {
+  padding: 16px 0;
+}
+.reader .more a {
+  background: var(--paper);
+}
+@media (max-width: 850px) {
+  #guide {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .cover .feature {
+    grid-template-columns: 1fr;
+  }
+  .cover img {
+    display: none;
+  }
+  .cover:after {
+    right: -4%;
+  }
+  .cover .actions :is(a, button, #copy) {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .cover .actions .save {
+    padding: 0;
+    width: 40px;
+  }
+}
+@media (max-width: 560px) {
+  .cover {
+    padding: 16px 0 62px;
+  }
+  .cover .back {
+    margin-bottom: 16px;
+  }
+  .cover .feature h1 {
+    font-size: 28px;
+  }
+  .cover .feature p {
+    font-size: 14px;
+  }
+  .cover .actions {
+    gap: 7px;
+  }
+  .cover .actions :is(a, button, #copy) {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 38px;
+    gap: 4px;
+  }
+  .cover .actions #copy {
+    font-size: 0;
+    width: 38px;
+    gap: 0;
+  }
+  .cover .actions .save {
+    padding: 0;
+    width: 38px;
+  }
+  .reader :is(#tool, #memo) {
+    border-radius: 14px;
+    padding: 15px;
+  }
+  .reader :is(#tool, #memo) > p {
+    font-size: 13px;
+    margin-bottom: 15px;
+  }
+  .reader :is(#tool, #memo) :is([data-demo], [data-example]) {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .reader :is(.tool-head, .memo-title) h2 {
+    font-size: 19px;
+  }
+  .reader :is(#tool, #memo) pre {
+    min-height: 35px;
+  }
+  .reader #guide h2 {
+    font-size: 20px;
+  }
+}
+.quick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 68px auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+.reader #tool .quick label {
+  margin: 0;
+}
+.reader #tool .quick input:not([type="checkbox"]) {
+  padding: 8px;
+}
+.reader #tool .quick button {
+  padding: 10px 7px;
+}
+[data-list] details {
+  margin: 0 0 15px 8px;
+}
+[data-list] summary {
+  font-size: 12px;
+}
+[data-list] details div {
+  margin: 8px 0;
+}
+[data-chart] > div {
+  grid-template-columns: minmax(0, auto) minmax(32px, 1fr) auto;
+}
+.mood .glyph,
+.mix .glyph {
+  background: #fbe4f2;
+  color: #b43576;
+}
+.sleepLog .glyph,
+.skills .glyph {
+  background: #e3edff;
+  color: #265fd6;
+}
+.recipe .glyph,
+.meal .glyph {
+  background: #ffecd6;
+  color: #c85c10;
+}
+@media (max-width: 370px) {
+  [data-chart] > div {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .reader #tool .quick input:not([type="checkbox"]) {
+    padding: 7px 3px;
+  }
+}

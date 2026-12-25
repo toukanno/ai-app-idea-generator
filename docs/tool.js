@@ -21,12 +21,16 @@
       if (!needed.length) throw Error("1つ目の欄に項目を入力してください。");
       const missing = needed.filter((v) => !items.includes(v));
       return {
+        items: missing,
         count: missing.length,
         text: missing.length
           ? "残り " +
-            missing.length +
+            missing.filter((x) => !checked.has(x)).length +
             "件\n" +
-            missing.map((v) => "・" + v).join("\n")
+            missing
+              .filter((x) => !checked.has(x))
+              .map((v) => "・" + v)
+              .join("\n")
           : "すべて揃っています",
       };
     }
@@ -73,6 +77,7 @@
       );
       return {
         count,
+        bars: rows.map((r) => [r.name, r.a / (t - h * 60 - m), r.a + "分"]),
         text: "合計 " + (t - h * 60 - m) + "分\n" + lines.join("\n"),
       };
     }
@@ -80,6 +85,7 @@
       rows.sort((x, y) => y.a / y.b - x.a / x.b);
       return {
         count,
+        bars: rows.map((r) => [r.name, r.a / r.b / 5, (r.a / r.b).toFixed(2)]),
         text: rows
           .map((r, i) => i + 1 + ". " + r.name + "　" + (r.a / r.b).toFixed(2))
           .join("\n"),
@@ -98,6 +104,7 @@
       r.value++;
     return {
       count,
+      bars: rows.map((r) => [r.name, r.value / total, r.value + ""]),
       text:
         "合計 " +
         total +
@@ -112,9 +119,27 @@
   const root = document.querySelector("#tool"),
     $ = (s) => root.querySelector(s);
   const spec = JSON.parse(root.dataset.settings);
-  const fields = [
-    ...root.querySelectorAll(".tool-body textarea,.tool-body input"),
-  ];
+  const fields = [...root.querySelectorAll("[data-field]")];
+  const week = $("[data-week]");
+  if (week) {
+    const days = ArchiveTools.week();
+    spec.samples[2] = spec.samples[2]
+      .split(",")
+      .map((n) => days[n])
+      .join(",");
+    for (const day of days) {
+      const btn = document.createElement("button");
+      btn.textContent = day.slice(5).replace("-", "/");
+      btn.dataset.day = day;
+      btn.onclick = () => {
+        const dates = new Set(list(fields[2].value));
+        if (!dates.delete(day)) dates.add(day);
+        fields[2].value = [...dates].join(",");
+        update();
+      };
+      week.querySelector("div").append(btn);
+    }
+  }
   const values = () => fields.map((f) => f.value);
   let checked = new Set(),
     backup;
@@ -123,7 +148,27 @@
     $("small").textContent = message;
     if (rebuild) $("[data-checks]").replaceChildren();
     try {
-      const result = compute(spec.kind, values(), checked);
+      const chart = $("[data-chart]");
+      chart.replaceChildren();
+      if (week)
+        for (const btn of week.querySelectorAll("button"))
+          btn.setAttribute(
+            "aria-pressed",
+            list(fields[2].value).includes(btn.dataset.day),
+          );
+      const result = spec.controls
+        ? ArchiveTools.run(spec.kind, values())
+        : compute(spec.kind, values(), checked);
+      for (const [title, value, caption] of result.bars || []) {
+        const row = document.createElement("div"),
+          bar = document.createElement("meter"),
+          label = document.createElement("span");
+        bar.value = value;
+        bar.setAttribute("aria-label", title);
+        label.textContent = caption;
+        row.append(title, bar, label);
+        chart.append(row);
+      }
       if (rebuild && result.items) {
         checked = new Set(result.items.filter((x) => checked.has(x)));
         for (const item of result.items) {
@@ -141,14 +186,18 @@
         }
       }
       $("pre").textContent = result.text;
+      root.dataset.valid = "yes";
       $("[data-copy-result]").disabled = false;
     } catch (e) {
+      root.dataset.valid = "no";
       $("pre").textContent = e.message;
       $("[data-copy-result]").disabled = true;
     }
   }
   function fill(data, selection = new Set()) {
-    fields.forEach((f, n) => (f.value = data[n] || ""));
+    fields.forEach(
+      (f, n) => (f.value = data[n] || f.options?.[0]?.value || ""),
+    );
     checked = selection;
     update();
   }
@@ -176,5 +225,48 @@
       window.prompt("結果をコピー", $("pre").textContent);
     }
   };
+  root.capture = () => ({ values: values(), checked: [...checked] });
+  root.loadRecord = (r) => {
+    backup = [values(), new Set(checked)];
+    fill(r.values, new Set(r.checked));
+    $("[data-restore]").hidden = false;
+  };
+  if (week)
+    week
+      .querySelectorAll("button")
+      .forEach((btn) => btn.setAttribute("aria-pressed", "false"));
+  if (spec.kind === "timeline") {
+    const extra = document.createElement("div");
+    extra.className = "quick";
+    extra.innerHTML =
+      '<label>作業名<input maxlength="70" placeholder="答え合わせ"></label><label>分<input type="number" min="1" max="1440" value="5"></label><button>行を追加</button>';
+    const [name, mins] = extra.querySelectorAll("input");
+    extra.querySelector("button").onclick = () => {
+      if (!name.value.trim() || /[,，、]/.test(name.value)) {
+        $("small").textContent = "カンマを含まない作業名を入力してください。";
+        name.focus();
+        return;
+      }
+      if (!mins.value || !mins.checkValidity()) {
+        $("small").textContent = "1〜1440分で入力してください。";
+        mins.focus();
+        return;
+      }
+      const next = [
+        fields[1].value.trim(),
+        name.value.trim() + "," + mins.value,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (next.length > 3000) {
+        $("small").textContent = "入力の上限は3000文字です。";
+        return;
+      }
+      fields[1].value = next;
+      name.value = "";
+      update();
+    };
+    $(".tool-row").before(extra);
+  }
   root.dataset.ready = "yes";
 })();

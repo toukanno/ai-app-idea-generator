@@ -56,3 +56,7 @@ GitHub Pages は main の docs/ を公開します。記事や生成処理を変
 [買い忘れ防止リスト](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-16.html#tool) と [復習スケジュール](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-17.html#tool) で「記入例を試す」を押すと、入力と結果を見比べられます。自分の内容に書き換え、結果をコピーできます。
 
 新規記事はリストの照合、時間割、整数配分、優先順位、チェックリストの5種類から日替わりで処理を選びます。記事と一緒に入力欄や記入例を設計し、検証済みの処理をブラウザ内で実行します。AIアプリ本体は企画段階です。
+
+[ツール一覧](https://toukanno.github.io/ai-app-idea-generator/index.html#lab) の「すべて見る」から、公開中の各記事に対応するツールを開けます。履歴は保存を選んだブラウザにだけ残り、別端末とは同期されません。「つづきメモ」は下書きも自動保存します。端末のデータを消す前に必要な結果をテキスト保存してください。
+
+既存記事の専用ツールは [入力定義](scripts/archive.js) と [計算処理](docs/archive.js)、解説は [使い方と判断例](scripts/readers.js) にあります。[履歴と書き出し](docs/studio.js) は日次生成分を含む全ツールに共通です。
