@@ -38,7 +38,10 @@ function issues(text, idea) {
   )
     bad.push("sections");
   if ((body.match(/「[^」\n]{2,}」/g) || []).length < 2) bad.push("example");
-  if (!/誤|間違|取り違|勘違|読み違|失敗/.test(body) || !/修正|訂正|取り消|やり直|削除|戻せ/.test(body))
+  if (
+    !/誤|間違|取り違|勘違|読み違|失敗/.test(body) ||
+    !/修正|訂正|取り消|やり直|削除|戻せ/.test(body)
+  )
     bad.push("failure case");
   if (
     !/[0-9０-９]+\s*(人|名|日|週間|件|回)/.test(body) ||

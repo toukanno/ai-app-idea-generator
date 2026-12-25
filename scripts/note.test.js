@@ -100,10 +100,10 @@ test("sign-in errors classify new messages only", () => {
   );
   assert.equal(authFailure("", new Set([429])), "temporary restriction");
 });
-test("published page check uses the generated HTML and rejects a different day",()=>{
- const {deployed}=require('./note')
- const html=fs.readFileSync('docs/ideas/'+date+'.html','utf8')
- assert.ok(deployed(html,date))
- assert.ok(!deployed(html,'2026-12-25'))
- assert.ok(!deployed('<html>not found</html>',date))
-})
+test("published page check uses the generated HTML and rejects a different day", () => {
+  const { deployed } = require("./note");
+  const html = fs.readFileSync("docs/ideas/" + date + ".html", "utf8");
+  assert.ok(deployed(html, date));
+  assert.ok(!deployed(html, "2026-12-25"));
+  assert.ok(!deployed("<html>not found</html>", date));
+});
