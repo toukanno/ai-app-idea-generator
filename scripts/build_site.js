@@ -34,14 +34,14 @@ function page(body, e) {
     url = base + (e ? "ideas/" + e.id + ".html" : ""),
     title = e
       ? e.title + " | AI App Ideas"
-      : "AI App Ideas | AIが考えたアプリアイデア集",
+      : "AI App Ideas | すぐに使える無料ツールとアプリ企画集",
     desc =
       e?.desc ||
-      "AIが提案するアプリのアイデアを探して、気になる企画を保存できます。";
+      "登録不要のミニツールをブラウザで試せます。AIが提案するアプリの企画を探して、試作プランや開発用プロンプトも保存できます。";
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="${e ? "article" : "website"}"><meta property="og:site_name" content="AI App Ideas"><link rel="canonical" href="${url}"><link rel="icon" href="${u}art/logo.svg"><link rel="stylesheet" href="${u}style.css"><script defer src="${u}app.js"></script><link rel="alternate" type="application/rss+xml" title="AI App Ideas" href="${u}feed.xml"></head>
-<body><header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="36" height="36" alt="" src="${u}art/logo.svg">AI App Ideas</a>
-<form action="${u}index.html" role="search">${i.Search}<input type="search" aria-label="アイデアを検索" placeholder="アイデアを検索" name="q" autocomplete="off"><kbd>/</kbd></form>
+<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="${e ? "article" : "website"}"><meta property="og:site_name" content="AI App Ideas"><link rel="canonical" href="${url}"><link rel="icon" href="${u}art/logo.svg?v=lab1"><link rel="stylesheet" href="${u}style.css?v=lab1"><script defer src="${u}app.js?v=lab1"></script><link rel="alternate" type="application/rss+xml" title="AI App Ideas" href="${u}feed.xml"></head>
+<body class="${e ? "reader" : "home"}"><header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="36" height="36" alt="" src="${u}art/logo.svg?v=lab1">AI App Ideas</a><nav><a href="${u}index.html#lab">ツール</a><a href="${u}index.html#ideas">アイデア一覧</a></nav>
+<form action="${u}index.html" role="search">${i.Search}<input type="search" aria-label="ツール・アイデアを検索" placeholder="ツール・アイデアを検索" name="q" autocomplete="off"><kbd>/</kbd></form>
 <a class="saved" href="${u}index.html?saved=1">${i.Bookmark} 保存済み<small id="badge" hidden></small></a><button id="theme" aria-label="配色を切り替え">${i.Moon}${i.Sun}</button></div></header>
 <main class="wrap">${body}</main><footer class="wrap"><span>AIによる企画案です。実在するサービスとは限りません。</span><a href="${u}feed.xml">${i.Rss} RSS</a><a href="https://github.com/toukanno/ai-app-idea-generator">GitHub ${i.ArrowUpRight}</a></footer><div role="status" id="toast"></div></body></html>`;
 }
@@ -147,28 +147,17 @@ for (const e of entries) {
     ),
   );
 }
-const picks = ["2026-03-24", "2026-03-19", entries[0].id];
-const slides = [...new Set([...picks, ...entries.map((e) => e.id)])]
-  .map((id) => entries.find((e) => e.id === id))
-  .filter(Boolean)
-  .slice(0, 3);
-const hero = slides
-  .map(
-    (e, n) =>
-      `<section class="hero ${e.type}" ${n ? "hidden" : ""}><div class="intro"><div class="meta"><b>${i.Sparkles} PICK UP</b>${date(e)}</div><h1>${e.title}</h1><p>${e.desc}</p><div class="actions"><a href="${e.href}">詳しく見る ${i.ArrowRight}</a>${save(e)}</div></div>${art(e)}</section>`,
-  )
-  .join("");
 const cards = entries
   .map(
     (e) =>
-      `<div class="card ${e.type}" data-cat="${e.cat}" data-text="${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="banner">${art(e, true)}</div><div class="info"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3><p>${e.desc}</p></div></a>${save(e)}</div>`,
+      `<div class="card ${e.type}" data-id="${e.id}" data-cat="${e.cat}" data-text="${esc(e.tool?.title || "")} ${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="banner">${art(e, true)}</div><div class="info"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3>${e.tool ? "<strong>ツール付き</strong>" : ""}<p>${e.desc}</p></div></a>${save(e)}</div>`,
   )
   .join("");
 const cats = [...new Set(entries.map((e) => e.cat))];
 fs.writeFileSync(
   path.join(docs, "index.html"),
   page(`
-<div class="slider" aria-live="polite">${hero}<div class="controls" ${slides.length < 2 ? "hidden" : ""}><button aria-label="前の特集">${i.ChevronLeft}</button><span>01 / 03</span><button aria-label="次の特集">${i.ChevronRight}</button></div></div>
+${require("./home")(entries, esc)}
 <section id="ideas"><div class="tools"><h2>アイデア一覧</h2><output></output><button id="random" aria-label="ランダムに読む">${i.Shuffle}<span>ランダム</span></button><button id="sort">${i.ArrowDownWideNarrow}<span>新着順</span></button><button id="view" aria-label="リスト表示に切り替え">${i.List}${i.LayoutGrid}</button></div>
 <div class="filters">${["すべて", ...cats].map((c) => `<button>${c}</button>`).join("")}</div><div class="grid">${cards}</div>
 <div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div></section>`),

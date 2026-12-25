@@ -129,3 +129,41 @@ test("memo preview, clipboard, local persistence and removal", async () => {
     await b.close();
   }
 });
+test("tool library, combined search and direct links on narrow screens", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(7000);
+    await p.goto(base + "index.html");
+    for (const width of [320, 390, 725, 1024, 1360]) {
+      await p.setViewportSize({ width, height: 780 });
+      assert.ok(
+        await p.evaluate(() =>
+          [
+            ...document.querySelectorAll(".jump a,.bar,.tile:not([hidden])"),
+          ].every(
+            (e) =>
+              e.scrollWidth <= e.clientWidth + 1 &&
+              e.scrollHeight <= e.clientHeight + 1,
+          ),
+        ),
+      );
+    }
+    assert.ok(await p.locator(".mast img").evaluate((e) => e.naturalWidth > 0));
+    await p.click('.jump a[href="#lab"]');
+    assert.match(p.url(), /#lab$/);
+    assert.equal(await p.locator(".tile:visible").count(), 3);
+    if (await p.isVisible("#expand")) {
+      await p.click("#expand");
+      assert.ok((await p.locator(".tile:visible").count()) > 3);
+    }
+    await p.fill("input", "復習スケジュール");
+    assert.ok(await p.isHidden(".mast"));
+    assert.ok(await p.isVisible('.card[data-id="2026-03-17"]'));
+    await p.click('.tile[data-id="2026-03-17"]');
+    await p.waitForSelector('#tool[data-ready="yes"]');
+    assert.match(p.url(), /2026-03-17.html#tool$/);
+  } finally {
+    await b.close();
+  }
+});

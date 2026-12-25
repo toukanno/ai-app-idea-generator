@@ -80,31 +80,44 @@ if ($("#copy"))
       prompt("リンクをコピー", location.href);
     }
   };
-const slides = all(".hero"),
+const tiles = all(".tile"),
   cards = all(".card"),
   filters = all(".filters button");
-let slide = 0,
+let expanded = false,
   category = params.get("cat") || "すべて",
   old = params.has("old");
-function move(by) {
-  slide = (slide + by + slides.length) % slides.length;
-  slides.forEach((e, n) => (e.hidden = n !== slide));
-  $(".controls span").textContent = [slide + 1, slides.length]
-    .map((n) => String(n).padStart(2, "0"))
-    .join(" / ");
-}
 const normalize = (s) =>
   s
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
 const index = new Map(
-  cards.map((c) => [c, normalize(c.textContent + " " + c.dataset.text)]),
+  cards.map((c) => [
+    c,
+    normalize(
+      c.textContent +
+        " " +
+        c.dataset.text +
+        " " +
+        (tiles.find((t) => t.dataset.id === c.dataset.id)?.textContent || ""),
+    ),
+  ]),
 );
 function render() {
   const q = search.value.trim(),
     words = normalize(q).split(/\s+/);
-  $(".slider").hidden = !!q || saved;
+  $(".mast").hidden = !!q || saved;
+  let matches = 0;
+  for (const tile of tiles) {
+    const hit = words.every((w) => normalize(tile.textContent).includes(w));
+    tile.hidden = !hit || (++matches > 3 && !expanded && !q);
+  }
+  $("#lab").hidden = saved || !matches;
+  $("#expand").hidden = matches <= 3 || !!q;
+  $("#expand").textContent = expanded
+    ? "閉じる"
+    : "すべて見る（" + matches + "）";
+  $("#expand").setAttribute("aria-expanded", String(expanded));
   $(".tools h2").textContent = saved
     ? "保存済み"
     : q
@@ -189,11 +202,11 @@ if (cards.length) {
       ?.querySelector("a")
       .click();
   };
-  all(".controls button").forEach(
-    (b, n) => (b.onclick = () => move(n ? 1 : -1)),
-  );
+  $("#expand").onclick = () => {
+    expanded = !expanded;
+    render();
+  };
   sort();
-  move(0);
   render();
 }
 if ($("article")) {
