@@ -1,6 +1,6 @@
 const { chromium } = require("playwright");
 const fs = require("node:fs");
-const { publishable } = require("./quality");
+const { issues } = require("./editorial");
 const author = "sasukele";
 const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 let stage = "initialization";
@@ -9,6 +9,24 @@ function ensure(ok) {
 }
 const role = (p, r, name) => p.getByRole(r, { name, exact: true });
 const button = (p, n) => role(p, "button", n);
+function authFailure(text, codes) {
+  if (
+    /本人確認|認証コード|確認コード|パスキー|ロボット|captcha|セキュリティチェック|画像認証/i.test(
+      text,
+    )
+  )
+    return "interactive verification";
+  if (codes.has(429) || /試行回数|制限|しばらく|時間を[お置]いて/.test(text))
+    return "temporary restriction";
+  if (
+    /パスワード.*(確認|正しく|違い|誤り)|ログイン情報/.test(text) ||
+    codes.has(401)
+  )
+    return "credentials rejected";
+  if (codes.has(403)) return "access denied";
+  if ([...codes].some((x) => x >= 500)) return "service unavailable";
+  return "unconfirmed";
+}
 async function login(p, password) {
   stage = "note login form";
   await p.goto("https://note.com/login", { waitUntil: "domcontentloaded" });
@@ -37,33 +55,34 @@ async function login(p, password) {
     (await user.inputValue()) === author &&
       (await pass.inputValue()) === password,
   );
+  const before = new Set((await p.locator("body").innerText()).split("\n"));
+  const codes = new Set();
+  p.on("response", (r) => {
+    const u = new URL(r.url());
+    if (
+      u.origin === "https://note.com" &&
+      r.request().method() === "POST" &&
+      r.status() >= 400
+    )
+      codes.add(r.status());
+  });
   await submit.click();
   stage = "login result";
   try {
-    await button(p, "メニュー").waitFor({ timeout: 20000 });
+    await button(p, "メニュー").waitFor({ timeout: 30000 });
   } catch {
-    const body = await p.locator("body").innerText();
-    const states = {
-      declined:
-        /メールアドレス.*パスワード.*(ご確認|間違|正しく)|パスワードが違|ログインに失敗/.test(
-          body,
-        ),
-      verification:
-        /確認コード|認証コード|本人確認|パスキー|二段階|2段階|ワンタイム/.test(
-          body,
-        ),
-      challenge:
-        /ロボット|不正なアクセス|画像認証|セキュリティチェック|captcha|verify you are human|access denied|人間である/i.test(
-          body,
-        ),
-      blocked: /制限|しばらく|時間をおいて|時間を置いて|試行回数/.test(body),
-      error: /エラー|error|失敗/i.test(body),
-      signIn: new URL(p.url()).pathname === "/login",
-      form: await pass.isVisible(),
-      desktop: await role(p, "link", "新規投稿").isVisible(),
-      notices: await p.getByRole("alert").count(),
-    };
-    console.log("Login diagnostics", JSON.stringify(states));
+    const changes = (await p.locator("body").innerText())
+      .split("\n")
+      .filter((x) => !before.has(x))
+      .join("\n");
+    const category = authFailure(changes, codes);
+    stage = "login: " + category;
+    console.error(
+      "Login category:",
+      category,
+      "HTTP status codes:",
+      [...codes].join(",") || "none",
+    );
     throw Error(stage);
   }
   stage = "account verification";
@@ -141,22 +160,11 @@ function prepare(date, md, idea) {
   const footer = "---\n\n詳細版はこちら:\n" + link;
   ensure(md.trim().endsWith(footer));
   const article = md.trim().slice(0, -footer.length).trim();
-  ensure(
-    publishable(article) &&
-      publishable(idea) &&
-      article.startsWith("# ") &&
-      article.length < 6500,
-  );
-  ensure(
-    !/https?:|www\.|[<>]|\]\(|[\u202A-\u202E]|提供しています|ご用意しています|ダウンロードしてください/i.test(
-      article,
-    ),
-  );
+  const problems = issues(article, idea);
+  if (problems.length) throw Error("Editorial review: " + problems.join(", "));
   const [head, ...lines] = article.split("\n");
-  const name = head.slice(2).replaceAll("*", "").trim();
-  ensure(name.length >= 2 && !name.includes("アプリ名"));
-  const title = "AIアプリ案「" + name + "」｜" + date;
-  const html = ["<p>AIが提案した開発前のアプリ企画です。</p>"];
+  const title = head.slice(2).trim();
+  const html = [];
   for (const raw of lines) {
     const line = raw
       .trim()
@@ -167,6 +175,9 @@ function prepare(date, md, idea) {
       html.push("<h2>" + line.replace(/^##+ /, "") + "</h2>");
     else html.push("<p>" + line.replace(/^[-*] /, "・") + "</p>");
   }
+  html.push(
+    "<p>AIを使って構想した開発前の企画です。本文の利用例は架空で、検証結果はまだありません。</p>",
+  );
   html.push('<p><a href="' + link + '">AI App Ideasで企画の詳細を読む</a></p>');
   return { title, link, html: html.join("") };
 }
@@ -275,4 +286,4 @@ async function publish(p, password) {
   await record({ status: "published", url, title: item.title }, sha);
   console.log("Published", url);
 }
-module.exports = { prepare, post };
+module.exports = { prepare, post, authFailure };

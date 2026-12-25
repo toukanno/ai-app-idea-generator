@@ -26,48 +26,7 @@ const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提�
 ## 最初の検証
 小規模な実験の手順と成功の指標`;
 
-const NOTE_PROMPT = `あなたは日本語のブログライターです。以下のAIアプリ案をもとに、noteに投稿するブログ記事を書いてください。
-
-必ず以下の構成で出力してください:
-
-# （アプリ名だけ。記号や装飾なし）
-
-（利用者の日常の悩みを具体的な場面で示す導入文を2〜3文で書く）
-
-## 概要
-
-（アプリの概要を2〜3文で）
-
-## 主な機能
-
-- （機能を3〜5個、箇条書きで）
-
-## 想定ユーザー
-
-（誰向けかを1〜2文で）
-
-## 収益化のアイデア
-
-（マネタイズ方法を1〜2文で）
-
-## まとめ
-
-（読者への呼びかけで締める。1〜2文で）
-
-ルール:
-- 開発前の企画として仮定形で書く。実在、提供中、効果や実績を断定しない。
-- 利用例を具体的にし、ダウンロードへの誘導、URL、HTML、個人情報を入れない。
-- 機能の箇条書きは行頭を「- 」にする。
-- すべて日本語で書くこと（英語・中国語・韓国語を混ぜない）
-- 各見出しの後に必ず空行を入れること
-- 「---」は出力しないこと
-- 硬すぎず、読みやすい文体にすること
-- 余計な挨拶や署名は末尾に付けないこと
-
-以下がアプリ案です:
-
-`;
-
+const { issues, notePrompt } = require("./editorial");
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -84,14 +43,20 @@ async function callApi(model, prompt) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      timeout: 240000,
+      timeout: 120000,
     },
   );
   return res.data?.choices?.[0]?.message?.content;
 }
 
-async function generateWithRetry(prompt, label, accept = () => true) {
+async function generateWithRetry(
+  prompt,
+  label,
+  accept = () => true,
+  promptSource = "",
+) {
   let content = null;
+  const originalPrompt = prompt;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -101,8 +66,22 @@ async function generateWithRetry(prompt, label, accept = () => true) {
           ?.trim()
           .replace(/^```(?:markdown|md)?\s*\n/i, "")
           .replace(/\n```$/, "");
-        if (content && publishable(content.trim()) && accept(content))
+        if (
+          content &&
+          (label === "note" || publishable(content)) &&
+          accept(content)
+        )
           return content.trim();
+        if (label === "note" && content) {
+          const problems = issues(cleanNoteContent(content), promptSource);
+          console.log("編集チェック", problems.join(", "));
+          prompt =
+            originalPrompt +
+            "\n前稿の改善点（検査項目）:" +
+            problems.join(", ") +
+            "。資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
+            content.slice(0, 2800);
+        }
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
       } catch (err) {
@@ -138,12 +117,6 @@ async function generateWithRetry(prompt, label, accept = () => true) {
     console.error(`[${label}] すべてのモデルで生成失敗。`);
   }
   return content;
-}
-
-function extractTitle(md) {
-  const match = md.match(/^#{1,4}\s+(.+)/m);
-  if (match) return match[1].replace(/[#*`]/g, "").trim();
-  return "AIアプリ案";
 }
 
 function cleanNoteContent(raw) {
@@ -218,21 +191,12 @@ async function run() {
   console.log("\n15秒待機（レート制限回避）...");
   await sleep(15000);
   console.log("=== note 用記事を生成 ===");
-  const notePrompt =
-    NOTE_PROMPT +
-    ideaContent +
-    "\n最初の見出しは必ず「# " +
-    titleOf(ideaContent) +
-    "」とする。";
   const noteContent = await generateWithRetry(
-    notePrompt,
+    notePrompt(ideaContent),
     "note",
-    (text) =>
-      titleOf(text) === titleOf(ideaContent) &&
-      publishable(cleanNoteContent(text)) &&
-      !/提供しています|ご用意しています|ダウンロードしてください/.test(text),
+    (text) => issues(cleanNoteContent(text), ideaContent).length === 0,
+    ideaContent,
   );
-
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);
     const footer = `\n\n---\n\n詳細版はこちら:\n${pageUrl}\n`;
@@ -240,7 +204,7 @@ async function run() {
     fs.writeFileSync(`note/${date}.md`, cleaned + footer);
     console.log(`保存完了: note/${date}.md`);
 
-    const title = extractTitle(cleaned);
+    const title = titleOf(ideaContent);
     updateNoteIndex(date, title);
     console.log(`一覧更新: note/index.md`);
   } else {

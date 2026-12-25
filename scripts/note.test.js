@@ -3,18 +3,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { prepare, post } = require("./note");
 const { chromium } = require("playwright");
-const date = "2026-12-25";
+const date = "2026-12-26";
 const idea = fs.readFileSync("ideas/" + date + ".md", "utf8");
-const md = fs
-  .readFileSync("note/" + date + ".md", "utf8")
-  .replace("提供しています", "提案します")
-  .replace("ご用意しています", "検討します");
+const md = fs.readFileSync("note/" + date + ".md", "utf8");
 const item = prepare(date, md, idea);
 test("rejects changed source link, markup and malformed drafts", () => {
   for (const input of [
     md.replace(date, "2026-12-24"),
-    md.replace("こんにちは", "<b>"),
-    md.replace("こんにちは", "https://example.com"),
+    md.replace("夜の11時半", "<b>"),
+    md.replace("夜の11時半", "https://example.com"),
     md.slice(30),
   ])
     assert.throws(() => prepare(date, input, idea));
@@ -73,4 +70,33 @@ test("simulated editor verifies free price, receipt before submission and publis
   } finally {
     await browser.close();
   }
+});
+test("article checks require substance, consistency, failure cases and an experiment", () => {
+  const { issues } = require("./editorial");
+  const body = md.split("---")[0].trim();
+  assert.deepEqual(issues(body, idea), []);
+  for (const [draft, reason] of [
+    [body.slice(0, 300), "depth"],
+    [body.replace("つづきメモ", "他のアプリ"), "headline"],
+    [body.replace(/誤|間違|取り消|修正|戻せ/g, "〇"), "failure case"],
+    [body.replace(/仮説|目安/g, "条件"), "experiment"],
+    [body.slice(0, -1), "question"],
+    [body.replace("夜の11時半", "調査によると"), "unsafe content"],
+  ])
+    assert.ok(issues(draft, idea).includes(reason), reason);
+  assert.ok(item.title.includes("どこまで直した"));
+  assert.ok(item.html.startsWith("<p>夜の11時半"));
+});
+test("sign-in errors classify new messages only", () => {
+  const { authFailure } = require("./note");
+  assert.equal(authFailure("", new Set()), "unconfirmed");
+  assert.equal(
+    authFailure("本人確認が必要です", new Set()),
+    "interactive verification",
+  );
+  assert.equal(
+    authFailure("パスワードをご確認ください", new Set()),
+    "credentials rejected",
+  );
+  assert.equal(authFailure("", new Set([429])), "temporary restriction");
 });
