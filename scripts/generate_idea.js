@@ -27,7 +27,8 @@ async function callApi(model, prompt, label) {
       ...(label === "ideas"
         ? { response_format: { type: "json_object" } }
         : {}),
-      max_tokens: 4500,
+      reasoning: { enabled: false },
+      max_tokens: 6000,
       messages: [{ role: "user", content: prompt }],
     },
     {
@@ -149,12 +150,6 @@ function updateNoteIndex(date, title) {
 }
 
 async function run() {
-  if (!key) {
-    console.error("ERROR: OPENROUTER_API_KEY is not set");
-    console.error("GitHub Secrets に OPENROUTER_API_KEY を設定してください");
-    process.exit(1);
-  }
-
   const date = new Date(
     Date.now() + (process.env.PREVIEW_ONLY === "yes" ? 86400000 : 0),
   ).toLocaleDateString("sv-SE", {
@@ -166,6 +161,9 @@ async function run() {
     console.log("本日の記事は作成済みです");
     return;
   }
+  const scheduled = "editions/" + date;
+  if (!key && !fs.existsSync(scheduled + ".json"))
+    throw Error("OPENROUTER_API_KEY missing");
   const articleFile = `ideas/${date}.md`;
   let ideaContent;
   if (fs.existsSync(articleFile)) {
@@ -183,25 +181,32 @@ async function run() {
     const avoid = previous.slice(-24).map(titleOf).join("、");
     let pair;
     const { instruction } = t.program;
-    const raw = await generateWithRetry(
-      IDEA_PROMPT +
-        "\n既出の案とは異なるテーマを選ぶこと。既出：" +
-        avoid +
-        "\n" +
-        instruction,
-      "ideas",
-      (text) => {
-        try {
-          pair = t.parse(text);
-          if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
-            throw Error("記事の形式、内容または既出案との重複を確認");
-          return true;
-        } catch (err) {
-          throw Error("ツール検査 " + err.message.slice(0, 100));
-        }
-      },
-    );
+    const raw = fs.existsSync(scheduled + ".json")
+      ? fs.readFileSync(scheduled + ".json", "utf8")
+      : await generateWithRetry(
+          IDEA_PROMPT +
+            "\n既出の案とは異なるテーマを選ぶこと。既出：" +
+            avoid +
+            "\n" +
+            instruction,
+          "ideas",
+          (text) => {
+            try {
+              pair = t.parse(text);
+              if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
+                throw Error("記事の形式、内容または既出案との重複を確認");
+              return true;
+            } catch (err) {
+              throw Error("ツール検査 " + err.message.slice(0, 100));
+            }
+          },
+        );
     if (!raw) process.exit(1);
+    if (!pair) {
+      pair = t.parse(raw);
+      if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
+        throw Error("Invalid scheduled idea");
+    }
     ideaContent = pair.idea;
     fs.mkdirSync("tools", { recursive: true });
     fs.writeFileSync(
@@ -214,7 +219,7 @@ async function run() {
 
   // 2. note 用の記事生成（レート制限回避のため少し待つ）
   console.log("\n15秒待機（レート制限回避）...");
-  await sleep(15000);
+  if (!fs.existsSync(scheduled + ".md")) await sleep(15000);
   console.log("=== note 用記事を生成 ===");
   const spec = t.readTool(date, "tools");
   const details =
@@ -227,33 +232,40 @@ async function run() {
           JSON.stringify(spec) +
           "\n記入例の実際の結果\n" +
           require("../docs/tool").compute(spec.kind, spec.samples).text;
-  const noteContent = await generateWithRetry(
-    notePrompt(ideaContent) +
-      "\n開発前のAIアプリと、記事付属の無料の手動ツールを区別する。本文に「" +
-      spec.title +
-      "」の名称を正確に含め、記入例の条件を1つ変えると判断がどう変わるかを説明する。2例の比較結果は次の表記を本文にそのまま含める。「" +
-      (spec.test?.slice(1).join("」「") || spec.title) +
-      "」。リンクは後で自動追加する。\n" +
-      details,
-    "note",
-    (text) =>
-      cleanNoteContent(text)
-        .split("\n")
-        .slice(1)
-        .join("\n")
-        .includes(spec.title) &&
-      (!spec.test ||
-        spec.test
-          .slice(1)
-          .every((x) =>
-            cleanNoteContent(text).split("\n").slice(1).join("\n").includes(x),
-          )) &&
-      issues(cleanNoteContent(text), ideaContent).length === 0,
-    ideaContent,
-  );
+  const noteContent = fs.existsSync(scheduled + ".md")
+    ? fs.readFileSync(scheduled + ".md", "utf8")
+    : await generateWithRetry(
+        notePrompt(ideaContent) +
+          "\n開発前のAIアプリと、記事付属の無料の手動ツールを区別する。本文に「" +
+          spec.title +
+          "」の名称を正確に含め、記入例の条件を1つ変えると判断がどう変わるかを説明する。2例の比較結果は次の表記を本文にそのまま含める。「" +
+          (spec.test?.slice(1).join("」「") || spec.title) +
+          "」。リンクは後で自動追加する。\n" +
+          details,
+        "note",
+        (text) =>
+          cleanNoteContent(text)
+            .split("\n")
+            .slice(1)
+            .join("\n")
+            .includes(spec.title) &&
+          (!spec.test ||
+            spec.test
+              .slice(1)
+              .every((x) =>
+                cleanNoteContent(text)
+                  .split("\n")
+                  .slice(1)
+                  .join("\n")
+                  .includes(x),
+              )) &&
+          issues(cleanNoteContent(text), ideaContent).length === 0,
+        ideaContent,
+      );
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);
     const footer = `\n\n${t.footer(date, spec)}\n`;
+    require("./note").prepare(date, cleaned + footer, ideaContent, spec);
     fs.mkdirSync("note", { recursive: true });
     fs.writeFileSync(`note/${date}.md`, cleaned + footer);
     console.log(`保存完了: note/${date}.md`);
