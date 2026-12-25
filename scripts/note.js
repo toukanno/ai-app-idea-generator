@@ -25,10 +25,47 @@ async function login(p, password) {
     return false;
   }
   stage = "authentication (check password or interactive verification)";
+  await button(p, "ログイン").waitFor();
+  await p.waitForFunction(() =>
+    document.querySelector("input[type=password]:enabled"),
+  );
   await user.fill(author);
   await pass.fill(password);
-  await button(p, "ログイン").click();
-  await button(p, "メニュー").waitFor({ timeout: 40000 });
+  stage = "login button";
+  const submit = button(p, "ログイン");
+  ensure(
+    (await user.inputValue()) === author &&
+      (await pass.inputValue()) === password,
+  );
+  await submit.click();
+  stage = "login result";
+  try {
+    await button(p, "メニュー").waitFor({ timeout: 20000 });
+  } catch {
+    const body = await p.locator("body").innerText();
+    const states = {
+      declined:
+        /メールアドレス.*パスワード.*(ご確認|間違|正しく)|パスワードが違|ログインに失敗/.test(
+          body,
+        ),
+      verification:
+        /確認コード|認証コード|本人確認|パスキー|二段階|2段階|ワンタイム/.test(
+          body,
+        ),
+      challenge:
+        /ロボット|不正なアクセス|画像認証|セキュリティチェック|captcha|verify you are human|access denied|人間である/i.test(
+          body,
+        ),
+      blocked: /制限|しばらく|時間をおいて|時間を置いて|試行回数/.test(body),
+      error: /エラー|error|失敗/i.test(body),
+      signIn: new URL(p.url()).pathname === "/login",
+      form: await pass.isVisible(),
+      desktop: await role(p, "link", "新規投稿").isVisible(),
+      notices: await p.getByRole("alert").count(),
+    };
+    console.log("Login diagnostics", JSON.stringify(states));
+    throw Error(stage);
+  }
   stage = "account verification";
   await button(p, "メニュー").click();
   await p
