@@ -10,7 +10,7 @@ const SITE_URL = "https://toukanno.github.io/ai-app-idea-generator";
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 10000;
 
-const { publishable } = require("./quality");
+const { publishable, titleOf, uniqueIdea } = require("./quality");
 const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提案してください。具体的な日常の悩みを解決する、独自性のある案にしてください。以下のMarkdownのみを出力。コードフェンス不要。
 # 短いアプリ名のみ
 ## 概要
@@ -21,6 +21,8 @@ const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提�
 具体的な利用者像
 ## 収益化のアイデア
 料金と価値の仮説
+## 最初に作る機能
+最初の試作品でユーザーが行う一つの操作と結果を80字以内で。
 ## 最初の検証
 小規模な実験の手順と成功の指標`;
 
@@ -88,9 +90,8 @@ async function callApi(model, prompt) {
   return res.data?.choices?.[0]?.message?.content;
 }
 
-async function generateWithRetry(prompt, label) {
+async function generateWithRetry(prompt, label, accept = () => true) {
   let content = null;
-  let lastError = null;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -100,17 +101,15 @@ async function generateWithRetry(prompt, label) {
           ?.trim()
           .replace(/^```(?:markdown|md)?\s*\n/i, "")
           .replace(/\n```$/, "");
-        if (content && publishable(content.trim()) && content.startsWith("# "))
+        if (content && publishable(content.trim()) && accept(content))
           return content.trim();
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
       } catch (err) {
-        lastError = err;
+        content = null;
         if (err.response) {
           const status = err.response.status;
-          console.error(
-            `[${label}] API Error (HTTP ${status}): ${JSON.stringify(err.response.data)}`,
-          );
+          console.error(`[${label}] API Error (HTTP ${status})`);
           if (status === 401) {
             console.error("→ APIキーが無効です。");
             process.exit(1);
@@ -137,9 +136,6 @@ async function generateWithRetry(prompt, label) {
 
   if (!content) {
     console.error(`[${label}] すべてのモデルで生成失敗。`);
-    if (lastError?.response) {
-      console.error("最後のエラー:", JSON.stringify(lastError.response.data));
-    }
   }
   return content;
 }
@@ -184,7 +180,9 @@ async function run() {
     process.exit(1);
   }
 
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Date().toLocaleDateString("sv-SE", {
+    timeZone: "Asia/Tokyo",
+  });
   const pageUrl = `${SITE_URL}/ideas/${date}.html`;
 
   if (fs.existsSync(`ideas/${date}.md`) && fs.existsSync(`note/${date}.md`)) {
@@ -197,7 +195,20 @@ async function run() {
     ideaContent = fs.readFileSync(articleFile, "utf8");
     if (!publishable(ideaContent)) throw new Error("記事の形式が不正です");
   } else {
-    ideaContent = await generateWithRetry(IDEA_PROMPT, "ideas");
+    const previous = fs.existsSync("ideas")
+      ? fs
+          .readdirSync("ideas")
+          .filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f))
+          .sort()
+          .map((f) => fs.readFileSync("ideas/" + f, "utf8"))
+          .filter(publishable)
+      : [];
+    const avoid = previous.slice(-24).map(titleOf).join("、");
+    ideaContent = await generateWithRetry(
+      IDEA_PROMPT + "\n既出の案とは異なるテーマを選ぶこと。既出：" + avoid,
+      "ideas",
+      (text) => uniqueIdea(text, previous),
+    );
     if (!ideaContent) process.exit(1);
     fs.mkdirSync("ideas", { recursive: true });
     fs.writeFileSync(articleFile, ideaContent);
@@ -207,8 +218,20 @@ async function run() {
   console.log("\n15秒待機（レート制限回避）...");
   await sleep(15000);
   console.log("=== note 用記事を生成 ===");
-  const notePrompt = NOTE_PROMPT + ideaContent;
-  const noteContent = await generateWithRetry(notePrompt, "note");
+  const notePrompt =
+    NOTE_PROMPT +
+    ideaContent +
+    "\n最初の見出しは必ず「# " +
+    titleOf(ideaContent) +
+    "」とする。";
+  const noteContent = await generateWithRetry(
+    notePrompt,
+    "note",
+    (text) =>
+      titleOf(text) === titleOf(ideaContent) &&
+      publishable(cleanNoteContent(text)) &&
+      !/提供しています|ご用意しています|ダウンロードしてください/.test(text),
+  );
 
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);

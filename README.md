@@ -1,175 +1,52 @@
-# AI App Ideas - AIアプリ起業アイデアブログ
+<div align="center">
 
-OpenRouter の無料モデルを使い、毎日1件のアプリアイデアを自動生成して **GitHub Pages で公開** するシステムです。
+<img src=".github/images/library.png" alt="AI App Ideas の特集と検索できるアイデア一覧" width="820">
 
-**サイト URL**: https://toukanno.github.io/ai-app-idea-generator/
+# AI App Ideas
 
-既定では `openrouter/free` で無料モデルを選びます。
+**アプリの種を探して、最初の試作品を考える。**
 
-## 仕組み
+[サイトを開く](https://toukanno.github.io/ai-app-idea-generator/)　•　[試作プランの例](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-24.html)　•　[RSSを購読](https://toukanno.github.io/ai-app-idea-generator/feed.xml)　•　[運用ガイド](guides/operations.md)
 
-```
-GitHub Actions (毎日 UTC 0:00 / JST 9:00)
-  ↓
-OpenRouter API でアプリ案を生成
-  ↓
-ideas/YYYY-MM-DD.md に Markdown 保存
-  ↓
-build_site.js で HTML 化 → docs/
-  ↓
-自動 commit & push
-  ↓
-GitHub Pages で公開
-```
+[![Site checks](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/verify.yml/badge.svg)](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/verify.yml)
+[![Daily ideas](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml/badge.svg)](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml)
 
-## セットアップ手順
+</div>
 
-### 1. リポジトリを用意
+## まず1案、試してみる
 
-```bash
+たとえば「睡眠」で検索すると、寝る時間を振り返る **DreamWeaver** が見つかります。試作プランでは、最初に実装する範囲を就寝時刻と翌朝の気分のグラフに絞り、5人で7日間試す手順を提案しています。
+
+1. **探す**　「/」キーで本文検索に移動。複数の言葉をスペースで区切ると、すべてを含む企画が残ります。カテゴリでも絞れます。
+2. **比べる**　しおりで候補を集め、保存済みの一覧をリスト表示に切り替えて比較できます。選択は同じブラウザに保存されます。
+3. **試す**　詳細ページで、対象者・最小機能・検証方法を確認。企画書をMarkdownで保存するか、開発プロンプトをコピーして使えます。
+
+[![DreamWeaver の本文と試作プラン](.github/images/brief.png)](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-24.html)
+
+掲載内容はAIが提案した企画です。効果や需要、収益性は仮説として扱い、実装前に検証してください。
+
+## ローカルで動かす
+
+Node.js 22 と npm を使用します。既存記事の閲覧・ビルドにAPIキーは不要です。
+
+```sh
 git clone https://github.com/toukanno/ai-app-idea-generator.git
 cd ai-app-idea-generator
-npm install
+npm ci --ignore-scripts
+npm run build
 ```
 
-### 2. GitHub Secrets を設定
+[docs/index.html](docs/index.html) をブラウザで開きます。Chrome がある環境では `npm run check` でサイトを再生成し、ブラウザテストと記事の検査を実行できます。テストで実際のnote投稿やAI生成は行いません。
 
-1. GitHub リポジトリの **Settings** → **Secrets and variables** → **Actions** を開く
-2. **New repository secret** をクリック
-3. 以下を入力して **Add secret**:
-   - **Name**: `OPENROUTER_API_KEY`
-   - **Value**: OpenRouter の API キー（`sk-or-v1-...` 形式）
+## コードの見取り図
 
-> API キーは https://openrouter.ai/keys で無料で発行できます。
+| やりたいこと | 編集先 |
+| --- | --- |
+| 記事を書く | [ideas](ideas) に日付名のMarkdownを追加 |
+| 生成内容を変える | [生成プロンプト](scripts/generate_idea.js) と [記事の検査](scripts/quality.js) |
+| 詳細ページや試作プランを調整する | [ページ生成](scripts/build_site.js) と [試作プラン](scripts/plans.js) |
+| 検索・保存・配色を変える | [JavaScript](docs/app.js) と [CSS](docs/style.css) |
+| 新着を別のサービスで読む | [RSS](docs/feed.xml) と [サイトマップ](docs/sitemap.xml) |
+| 配信状況を調べる | [GitHub Actions](https://github.com/toukanno/ai-app-idea-generator/actions) と [運用ガイド](guides/operations.md) |
 
-### 3. GitHub Pages を有効化
-
-1. リポジトリの **Settings** → **Pages** を開く
-2. **Source** で **Deploy from a branch** を選択
-3. **Branch** で `main`、フォルダで `/docs` を選択
-4. **Save** をクリック
-5. 数分後に https://toukanno.github.io/ai-app-idea-generator/ でサイトが公開される
-
-### 4. 動作確認（手動実行）
-
-1. リポジトリの **Actions** タブを開く
-2. **Daily AI App Idea Generator** を選択
-3. **Run workflow** → **Run workflow** をクリック
-4. 完了後、以下が生成されれば成功:
-   - `ideas/YYYY-MM-DD.md` — 技術仕様寄りのアプリ案
-   - `note/YYYY-MM-DD.md` — note 投稿用のブログ記事
-   - `docs/ideas/YYYY-MM-DD.html` — GitHub Pages の記事ページ
-
-### 5. 自動実行
-
-設定不要です。毎日 UTC 0:00（JST 9:00）に自動実行されます。
-
-## ローカル実行
-
-```bash
-# アイデア生成
-OPENROUTER_API_KEY="sk-or-v1-xxxxxxxx" node scripts/generate_idea.js
-
-# サイトビルド（ideas/ → docs/）
-node scripts/build_site.js
-```
-
-Windows PowerShell の場合:
-
-```powershell
-$env:OPENROUTER_API_KEY="sk-or-v1-xxxxxxxx"
-node scripts/generate_idea.js
-node scripts/build_site.js
-```
-
-## ファイル構成
-
-```
-├── .github/workflows/ai-app-generator.yml  # GitHub Actions ワークフロー
-├── scripts/
-│   ├── generate_idea.js                     # アプリ案生成（axios + OpenRouter）
-│   └── build_site.js                        # Markdown → HTML + index.html 生成
-├── docs/                                    # GitHub Pages 公開ディレクトリ
-│   ├── index.html                           # アイデア一覧（全件）
-│   └── ideas/YYYY-MM-DD.html               # 各アイデアの記事ページ
-├── ideas/                                   # 生成されたアプリ案（Markdown）
-│   └── YYYY-MM-DD.md
-├── note/                                    # note 投稿用 Markdown
-│   ├── index.md                             # 生成済み記事の一覧
-│   └── YYYY-MM-DD.md                       # note に貼り付ける用の記事
-├── package.json
-└── README.md
-```
-
-## トラブルシューティング
-
-### Actions が失敗する場合
-
-| 症状 | 原因 | 対処 |
-|---|---|---|
-| `OPENROUTER_API_KEY is not set` | Secret 未設定 | Settings → Secrets で `OPENROUTER_API_KEY` を設定 |
-| `API Error (HTTP 401)` | API キーが無効 | OpenRouter でキーを再発行して Secret を更新 |
-| `API Error (HTTP 402)` | クレジット不足 | 下記「402 の対処法」を参照 |
-| `API Error (HTTP 429)` | レート制限 | 自動リトライ（各モデル最大2回）で回復。それでも失敗なら時間をおいて再実行 |
-| `API Error (HTTP 503)` | モデル一時停止 | 時間をおいて再実行 |
-
-### HTTP 402（クレジット不足）の対処法
-
-**対処法A: 無料モデルを使う（推奨・デフォルト）**
-
-workflow の `MODEL` 環境変数に `:free` 付きモデルを指定します（現在のデフォルト設定）:
-
-```yaml
-env:
-  MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
-```
-
-カンマ区切りで複数モデルを指定すると、失敗時に次のモデルへ自動フォールバックします。
-
-**対処法B: クレジットを購入して有料モデルを使う**
-
-1. https://openrouter.ai/settings/credits でクレジットを追加
-2. workflow の `MODEL` を `deepseek/deepseek-chat` 等に変更（月 $0.03 以下）
-
-### Actions ログの確認手順
-
-1. **Actions タブ** → 失敗したワークフローを開く
-2. **generate** ジョブ → 失敗ステップを展開
-3. エラーメッセージを確認して上の表と照合
-
-## note 運用手順
-
-日本時間の9時に記事を生成し、14時15分に未生成分を再試行します。生成済みのサイト記事は再利用します。
-
-note への公開は .github/workflows/note.yml で管理します。通常のログイン画面と投稿画面を利用するため、仕様変更、追加認証、アクセス制限等で停止することがあります。
-
-1. GitHub Actions の Secret に NOTE_PASSWORD を登録します。連携先のSNSのパスワードは使わないでください。ワークフロー変更権限を持つ人を信頼できることを確認してください。
-2. Publish daily idea to note を check で実行し、本人確認の成功を確認します。probe はパスワードを使わずフォームまで確認します。
-3. 他の投稿処理も同じ日付の予約記録を使うことを確認してからリポジトリ変数 NOTE_ENABLED を true にすると、毎日11時15分と18時15分に当日分の無料記事を確認します。停止するには変数を削除します。
-4. note-history ブランチの history/YYYY-MM-DD.json に送信直前の pending と公開確認後の published を記録します。pending の場合は再送せず、note 側の公開状況を確認してください。記録には公開予定URLとタイトルが含まれます。
-
-認証の直前に history/auth.json を checking にして、成功時は ready、失敗時は paused にします。ready 以外では次の定期実行で再ログインしません。復旧時は原因を解消してから check で本人確認し、成功後に note-history ブランチの history/auth.json の status を ready に変更します。
-
-### note 用記事の特徴
-
-- 読者に語りかけるブログ調の文体
-- 概要・機能・想定ユーザー・収益化案・まとめ の構成
-- 末尾に GitHub Pages の詳細記事 URL を自動付与
-- `note/index.md` に生成済み記事の一覧が日付付きで蓄積
-
-### 記事一覧の確認
-
-`note/index.md` を開くと、これまでに生成された全記事の日付・タイトル・ファイルリンクが確認できます。
-
-## 今後の拡張
-
-- **モデル変更**: workflow の `MODEL` 環境変数を書き換えるだけ
-- **プロンプト改良**: `generate_idea.js` の `content` を編集してジャンル指定や制約を追加
-- **通知連携**: workflow に Slack / Discord 通知ステップを追加
-- **RSS フィード**: `build_site.js` に RSS 生成を追加
-
-## サイトの編集
-
-記事の原稿は ideas/ にあります。変更後は node scripts/build_site.js を実行し、生成した docs/ もコミットします。見出し、概要、機能の箇条書きが不足する記事は scripts/quality.js で除外します。特集の選定とカテゴリ判定は scripts/build_site.js で調整できます。
-
-検索と絞り込みは docs/app.js、配色とレイアウトは docs/style.css、イラストは docs/art/ で管理します。保存と配色はブラウザの localStorage に記録されます。アイコンは Lucide を使用しています（docs/lucide-license.txt）。
+GitHub Pages は main の docs/ を公開します。記事や生成処理を変更したら、再生成したファイルもコミットしてください。アイコンには [Lucide](docs/lucide-license.txt) を使っています。

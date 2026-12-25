@@ -1,0 +1,96 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { pathToFileURL } = require("node:url");
+const fs = require("node:fs");
+const path = require("node:path");
+const base =
+  process.env.SITE_TEST_URL ||
+  pathToFileURL(path.resolve("docs") + path.sep).href;
+test("all entries have working assets, plans and navigation", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    const errors = [];
+    p.on("pageerror", (err) => errors.push(err.message));
+    p.setDefaultTimeout(8000);
+    await p.goto(base + "index.html");
+    const articles = await p
+      .locator(".card a")
+      .evaluateAll((links) => links.map((a) => a.href));
+    assert.ok(articles.length > 0);
+    assert.equal(articles.length, new Set(articles).size);
+    const feed = fs.readFileSync("docs/feed.xml", "utf8");
+    const sitemap = fs.readFileSync("docs/sitemap.xml", "utf8");
+    assert.equal(feed.match(/<item>/g).length, Math.min(articles.length, 30));
+    assert.equal(sitemap.match(/<loc>/g).length, articles.length + 1);
+    for (const url of articles) {
+      assert.ok(sitemap.includes("/ideas/" + url.split("/").pop()));
+      await p.goto(url);
+      assert.equal(await p.locator("aside dd").count(), 3);
+      assert.ok(
+        await p.evaluate(() =>
+          [...document.images].every((i) => i.naturalWidth > 0),
+        ),
+      );
+      for (const href of await p
+        .locator(".more a")
+        .evaluateAll((els) => els.map((a) => a.href)))
+        assert.ok(articles.includes(href) && href !== url);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await b.close();
+  }
+});
+test("mobile search, reading list, plan export, copy and display preferences", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(6000);
+    await p.addInitScript(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (s) => (window.copied = s) },
+      }),
+    );
+    await p.goto(base + "index.html");
+    const fits = () =>
+      p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+    for (const width of [1440, 768, 390, 320]) {
+      await p.setViewportSize({ width, height: 800 });
+      assert.ok(await fits());
+    }
+    await p.click("#view");
+    await p.fill("input", "DreamWeaver 週間分");
+    assert.equal(await p.locator(".card:visible").count(), 1);
+    await p.click(".card:visible .save");
+    await p.click(".saved");
+    await p.waitForSelector(".compact .card:visible");
+    await p.click(".card.sleep:visible a");
+    assert.ok(await fits());
+    assert.ok(
+      await p
+        .locator("#copy")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    await p.click("#brief");
+    assert.match(
+      await p.evaluate(() => window.copied),
+      /最初に作る機能[\s\S]+DreamWeaver[\s\S]+7日間/,
+    );
+    const downloading = p.waitForEvent("download");
+    await p.click("#download");
+    const download = await downloading;
+    assert.match(
+      fs.readFileSync(await download.path(), "utf8"),
+      /## 最初の検証/,
+    );
+    await p.click("#theme");
+    await p.click(".saved");
+    assert.ok(await p.locator("body.dark").count());
+    await p.click(".card:visible .save");
+    await p.waitForSelector("#empty");
+  } finally {
+    await b.close();
+  }
+});

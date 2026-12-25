@@ -27,3 +27,28 @@ test("rejects missing headings, incomplete outputs and corrupt text", () => {
     assert.equal(publishable(text), false);
   }
 });
+
+const { uniqueIdea } = require("./quality");
+test("rejects duplicate summaries and normalized titles", () => {
+  assert.equal(
+    uniqueIdea(sample, [sample.replace("忘れ物メモ", "別アプリ")]),
+    false,
+  );
+  assert.equal(
+    uniqueIdea(sample, [
+      sample.replace("忘れ物メモ", "忘れ物 メモ").replace("家", "学校"),
+    ]),
+    false,
+  );
+  assert.equal(uniqueIdea(sample, []), true);
+});
+test("rejects malformed or unsafe generated output", () => {
+  for (const input of [
+    sample + "\n# 別の案",
+    sample + "\n<script>",
+    sample + " https://example.com",
+    sample.replace("## 主な機能", "## 主な機能\n## その他"),
+    sample.replace(/^家.*$/m, ""),
+  ])
+    assert.equal(publishable(input), false);
+});

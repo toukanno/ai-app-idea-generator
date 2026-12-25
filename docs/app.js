@@ -30,6 +30,14 @@ const search = $("input"),
 const saved = params.has("saved"),
   marked = (id) => read("idea-" + id) === "1";
 function update() {
+  const badge = $("#badge");
+  try {
+    const n = Object.keys(localStorage).filter(
+      (k) => /^idea-\d{4}-\d{2}-\d{2}$/.test(k) && read(k) === "1",
+    ).length;
+    badge.hidden = !n;
+    badge.textContent = n;
+  } catch {}
   for (const b of all(".save")) {
     const on = marked(b.dataset.id);
     b.setAttribute("aria-pressed", on);
@@ -47,7 +55,7 @@ for (const b of all(".save"))
   };
 function refresh() {
   update();
-  if ($(".grid")) render();
+  if (cards.length) render();
 }
 addEventListener("storage", refresh);
 addEventListener("pageshow", refresh);
@@ -90,6 +98,9 @@ const normalize = (s) =>
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96));
+const index = new Map(
+  cards.map((c) => [c, normalize(c.textContent + " " + c.dataset.text)]),
+);
 function render() {
   const q = search.value.trim(),
     words = normalize(q).split(/\s+/);
@@ -107,7 +118,7 @@ function render() {
     card.hidden =
       (saved && !marked(card.querySelector("button").dataset.id)) ||
       (category !== "すべて" && category !== card.dataset.cat) ||
-      !words.every((w) => normalize(card.textContent).includes(w));
+      !words.every((w) => index.get(card).includes(w));
     if (!card.hidden) count++;
   }
   $("output").textContent = count + "件";
@@ -131,6 +142,21 @@ function render() {
     } catch {}
 }
 if (cards.length) {
+  function setList(list) {
+    $(".grid").classList.toggle("compact", list);
+    $("#view").setAttribute(
+      "aria-label",
+      list ? "カード表示に切り替え" : "リスト表示に切り替え",
+    );
+    $("#view").setAttribute("aria-pressed", list);
+  }
+  setList(read("idea-view") === "list");
+  $("#view").onclick = () => {
+    const list = !$(".grid").classList.contains("compact");
+    setList(list);
+    write("idea-view", list ? "list" : "grid");
+  };
+  if (!filters.some((b) => b.textContent === category)) category = "すべて";
   if (saved) {
     $(".saved").href = "index.html";
     $(".saved").classList.add("active");
@@ -169,4 +195,48 @@ if (cards.length) {
   sort();
   move(0);
   render();
+}
+if ($("article")) {
+  const title = $("h1").textContent;
+  const sections = all("article h2, article p, article li").map((el) => {
+    const prefix = { H2: "## ", LI: "- ", P: "" }[el.tagName];
+    return prefix + el.textContent;
+  });
+  const plan = all("aside dd").map(
+    (dd, n) =>
+      "## " + all("aside dt")[n].lastChild.textContent + "\n" + dd.textContent,
+  );
+  const brief = [
+    "# " + title,
+    ...sections,
+    ...plan,
+    "出典 " + $("link[rel=canonical]").href,
+  ].join("\n\n");
+  $("#brief").onclick = async () => {
+    const prompt =
+      "以下の企画の「最初に作る機能」に絞って、日本語の試作品を設計してください。初めに仮説、必要な画面、操作手順、検証の合格条件を示し、架空のサンプルデータで動く最小構成を実装してください。外部送信や課金は行わず、未確定の条件を明記してください。\n\n" +
+      brief;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      show("開発プロンプトをコピーしました");
+    } catch {
+      window.prompt("開発プロンプトをコピー", prompt);
+    }
+  };
+  $("#download").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([brief], { type: "text/markdown;charset=utf-8" }),
+    );
+    a.download = "idea-" + $("article").dataset.id + ".md";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
+  const from = new URL(document.referrer || location.href);
+  if (
+    from.origin === location.origin &&
+    from.pathname.replace(/index\.html$/, "") ===
+      new URL("../", location.href).pathname
+  )
+    $(".back").href = from.pathname + from.search + "#ideas";
 }
