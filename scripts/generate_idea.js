@@ -7,10 +7,10 @@ const models = (process.env.MODEL || "openrouter/free")
   .map((s) => s.trim());
 
 const SITE_URL = "https://toukanno.github.io/ai-app-idea-generator";
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 10000;
 
-const { publishable } = require('./quality');
+const { publishable } = require("./quality");
 const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提案してください。具体的な日常の悩みを解決する、独自性のある案にしてください。以下のMarkdownのみを出力。コードフェンス不要。
 # 短いアプリ名のみ
 ## 概要
@@ -79,8 +79,8 @@ async function callApi(model, prompt) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      timeout: 120000,
-    }
+      timeout: 60000,
+    },
   );
   return res.data?.choices?.[0]?.message?.content;
 }
@@ -93,18 +93,26 @@ async function generateWithRetry(prompt, label) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       console.log(`[${label}] モデル: ${model} 試行 ${attempt}/${MAX_RETRIES}`);
       try {
-        content = await callApi(model, prompt);
-        if (content && publishable(content.trim())) return content.trim();
+        content = (await callApi(model, prompt))
+          ?.trim()
+          .replace(/^```(?:markdown|md)?\s*\n/i, "")
+          .replace(/\n```$/, "");
+        if (content && publishable(content.trim()) && content.startsWith("# "))
+          return content.trim();
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
       } catch (err) {
         lastError = err;
         if (err.response) {
           const status = err.response.status;
-          console.error(`[${label}] API Error (HTTP ${status}): ${JSON.stringify(err.response.data)}`);
+          console.error(
+            `[${label}] API Error (HTTP ${status}): ${JSON.stringify(err.response.data)}`,
+          );
           if (status === 401) {
             console.error("→ APIキーが無効です。");
             process.exit(1);
+          } else if ([400, 403, 404, 410].includes(status)) {
+            break;
           } else if (status === 402) {
             console.error("→ クレジット不足。次のモデルへ...");
             break;
@@ -155,7 +163,8 @@ function updateNoteIndex(date, title) {
   if (fs.existsSync(indexPath)) {
     content = fs.readFileSync(indexPath, "utf-8");
   } else {
-    content = "# note 記事一覧\n\n| 日付 | タイトル | ファイル |\n|---|---|---|\n";
+    content =
+      "# note 記事一覧\n\n| 日付 | タイトル | ファイル |\n|---|---|---|\n";
   }
   const row = `| ${date} | ${title} | [note/${date}.md](${date}.md) |`;
   if (!content.includes(date)) {

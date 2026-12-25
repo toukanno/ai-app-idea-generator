@@ -1,250 +1,150 @@
-const fs = require("fs");
-const path = require("path");
-
-const IDEAS_DIR = path.join(__dirname, "..", "ideas");
-const DOCS_DIR = path.join(__dirname, "..", "docs");
-const DOCS_IDEAS_DIR = path.join(DOCS_DIR, "ideas");
-const SITE_TITLE = "AI App Ideas - AIアプリ起業アイデアブログ";
-const SITE_URL = "https://toukanno.github.io/ai-app-idea-generator";
-const MAX_INDEX_ITEMS = 30;
-
-// --- Minimal Markdown to HTML ---
-function mdToHtml(md) {
-  let html = md
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-
-  // headings (order matters: longest prefix first)
-  html = html.replace(/^#{4}\s+(.+)$/gm, "<h4>$1</h4>");
-  html = html.replace(/^#{3}\s+(.+)$/gm, "<h3>$1</h3>");
-  html = html.replace(/^#{2}\s+(.+)$/gm, "<h2>$1</h2>");
-  html = html.replace(/^#{1}\s+(.+)$/gm, "<h1>$1</h1>");
-
-  // bold
-  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-
-  // inline code
-  html = html.replace(/`(.+?)`/g, "<code>$1</code>");
-
-  // list items
-  html = html.replace(/^- (.+)$/gm, "<li>$1</li>");
-  html = html.replace(/(<li>.*<\/li>\n?)+/g, (m) => `<ul>${m}</ul>`);
-
-  // paragraphs: wrap non-tag lines
-  html = html
-    .split("\n\n")
-    .map((block) => {
-      block = block.trim();
-      if (!block) return "";
-      if (/^<[hulo]/.test(block)) return block;
-      return `<p>${block}</p>`;
-    })
-    .join("\n");
-
-  return html;
+const fs = require("fs"),
+  path = require("path"),
+  i = require("./icons.json");
+const { publishable } = require("./quality");
+const root = path.join(__dirname, ".."),
+  docs = path.join(root, "docs"),
+  ideas = path.join(root, "ideas");
+const base = "https://toukanno.github.io/ai-app-idea-generator/";
+const esc = (s) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const categories = {
+  sleep: ["ヘルスケア", /睡眠|健康|習慣|運動/],
+  nature: ["自然・旅行", /探索|自然|旅行|観光/],
+  study: ["学習", /学習|記憶|勉強|復習/],
+  food: ["フード", /料理|食材|献立|レシピ/],
+  work: ["ビジネス", /企業|仕事|スキル|会議/],
+  idea: ["暮らし", /.*/],
+};
+const summaries = {
+  24: "睡眠パターンをAIが分析し、あなたに合った就寝時間や寝室の環境を提案する睡眠サポートアプリ。",
+  19: "写真や鳴き声から、出会った動植物の名前や生態を調べられる自然探索ガイド。",
+  16: "手持ちの食材からレシピを探し、足りないものだけをリストにしてネットスーパーで注文。",
+  15: "食材や好みでレシピを絞り込み、作った回数やお気に入りを記録できる料理アシスタント。",
+  14: "日々の体験とふと思いついたメモを組み合わせて、新しいアイデアを提案。",
+};
+function page(body, e) {
+  const u = e ? "../" : "./",
+    url = base + (e ? "ideas/" + e.id + ".html" : ""),
+    title = e
+      ? e.title + " | AI App Ideas"
+      : "AI App Ideas | AIが考えたアプリアイデア集",
+    desc =
+      e?.desc ||
+      "AIが提案するアプリのアイデアを探して、気になる企画を保存できます。";
+  return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="${e ? "article" : "website"}"><meta property="og:site_name" content="AI App Ideas"><link rel="canonical" href="${url}"><link rel="icon" href="${u}art/logo.svg"><link rel="stylesheet" href="${u}style.css"><script defer src="${u}app.js"></script></head>
+<body><header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="36" height="36" alt="" src="${u}art/logo.svg">AI App Ideas</a>
+<form action="${u}index.html" role="search">${i.Search}<input type="search" aria-label="アイデアを検索" placeholder="アイデアを検索" name="q" autocomplete="off"><kbd>/</kbd></form>
+<a class="saved" href="${u}index.html?saved=1">${i.Bookmark} 保存済み</a><button id="theme" aria-label="配色を切り替え">${i.Moon}${i.Sun}</button></div></header>
+<main class="wrap">${body}</main><footer class="wrap">AI App Ideas　<span>AIが生成した企画案です。実在するサービスとは限りません。</span></footer><div role="status" id="toast"></div></body></html>`;
 }
-
-// --- Extract title from markdown ---
-function extractTitle(md) {
-  // Match any heading level: #, ##, ###, ####
-  const match = md.match(/^#{1,4}\s+(.+)/m);
-  if (match) return match[1].replace(/[#*`]/g, "").trim();
-  const first = md.split("\n").find((l) => l.trim());
-  return first ? first.slice(0, 60).trim() : "無題";
+function save(e) {
+  return `<button class="save" data-id="${e.id}" aria-label="保存" aria-pressed="false">${i.Bookmark}</button>`;
 }
-
-// --- Escape HTML attribute values ---
-function escAttr(s) {
-  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function art(e, card = false) {
+  const variants = { "2026-03-15": "dish", "2026-03-12": "tomato" };
+  const icon =
+    variants[e.id] || (card && e.type === "sleep" ? "clock" : e.type);
+  return `<img class="art" alt="" src="art/${icon}.svg">`;
 }
-
-// --- CSS ---
-const CSS = `
-:root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --border: #334155;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-hover: #7dd3fc;
+function date(e) {
+  return `<time datetime="${e.id}">${e.id.replaceAll("-", ".")}</time>`;
 }
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.8;
-  min-height: 100vh;
-}
-.container { max-width: 780px; margin: 0 auto; padding: 2rem 1.5rem; }
-header { text-align: center; padding: 3rem 0 2rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
-header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; }
-header p { color: var(--muted); margin-top: 0.5rem; font-size: 0.95rem; }
-.idea-list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
-.idea-list a {
-  display: flex; align-items: baseline; gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  text-decoration: none;
-  color: var(--text);
-  transition: border-color 0.2s, transform 0.15s;
-}
-.idea-list a:hover { border-color: var(--accent); transform: translateY(-1px); }
-.idea-date { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.idea-title { font-weight: 600; }
-article { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; }
-article h1 { font-size: 1.5rem; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
-article h2 { font-size: 1.15rem; margin-top: 1.5rem; margin-bottom: 0.5rem; color: var(--accent); }
-article h3 { font-size: 1rem; margin-top: 1.2rem; margin-bottom: 0.4rem; }
-article h4 { font-size: 0.95rem; margin-top: 1rem; margin-bottom: 0.3rem; color: var(--muted); }
-article ul { padding-left: 1.5rem; margin: 0.5rem 0; }
-article li { margin-bottom: 0.3rem; }
-article p { margin: 0.75rem 0; }
-article code { background: var(--bg); padding: 0.15em 0.4em; border-radius: 4px; font-size: 0.9em; }
-article strong { color: var(--accent); font-weight: 600; }
-.back { display: inline-block; margin-bottom: 1.5rem; color: var(--accent); text-decoration: none; font-size: 0.9rem; }
-.back:hover { color: var(--accent-hover); }
-footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-@media (max-width: 600px) {
-  .container { padding: 1rem; }
-  header h1 { font-size: 1.4rem; }
-  .idea-list a { flex-direction: column; gap: 0.25rem; }
-}
-`;
-
-// --- HTML shell ---
-function htmlPage({ title, description, ogType, path: pagePath, body }) {
-  const canonical = pagePath
-    ? `${SITE_URL}/${pagePath}`
-    : `${SITE_URL}/`;
-  const safeTitle = escAttr(title);
-  const safeDesc = escAttr(description);
-  return `<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${safeTitle}</title>
-  <meta name="description" content="${safeDesc}">
-  <meta property="og:title" content="${safeTitle}">
-  <meta property="og:description" content="${safeDesc}">
-  <meta property="og:url" content="${canonical}">
-  <meta property="og:type" content="${ogType || "article"}">
-  <meta property="og:site_name" content="AI App Ideas">
-  <meta name="twitter:card" content="summary">
-  <link rel="canonical" href="${canonical}">
-  <style>${CSS}</style>
-</head>
-<body>
-  <div class="container">
-    ${body}
-    <footer>AI App Ideas &mdash; AIが毎日生成するアプリ起業アイデア集<br>Powered by OpenRouter</footer>
-  </div>
-</body>
-</html>`;
-}
-
-// --- Main ---
-function build() {
-  fs.mkdirSync(DOCS_IDEAS_DIR, { recursive: true });
-
-  const files = fs
-    .readdirSync(IDEAS_DIR)
-    .filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f))
-    .sort()
-    .reverse();
-
-  console.log(`${files.length} 件のアイデアファイルを検出`);
-
-  const entries = [];
-
-  for (const file of files) {
-    const date = file.replace(".md", "");
-    const md = fs.readFileSync(path.join(IDEAS_DIR, file), "utf-8");
-    const title = extractTitle(md);
-    const htmlContent = mdToHtml(md);
-
-    entries.push({ date, title, file });
-
-    const page = htmlPage({
-      title: `${title} - ${date} | AI App Ideas`,
-      description: `${date} のAIアプリアイデア: ${title}`,
-      ogType: "article",
-      path: `ideas/${date}.html`,
-      body: `
-    <a href="../" class="back">&larr; アイデア一覧に戻る</a>
-    <article>
-      <time datetime="${date}">${date}</time>
-      ${htmlContent}
-    </article>`,
-    });
-
-    fs.writeFileSync(path.join(DOCS_IDEAS_DIR, `${date}.html`), page);
-    console.log(`  生成: docs/ideas/${date}.html — ${title}`);
-  }
-
-  // Build index
-  const listItems = entries
-    .slice(0, MAX_INDEX_ITEMS)
-    .map(
-      (e) =>
-        `<a href="ideas/${e.date}.html"><span class="idea-date">${e.date}</span><span class="idea-title">${escAttr(e.title)}</span></a>`
-    )
-    .join("\n      ");
-
-  const indexBody = `
-    <header>
-      <h1>AI App Ideas</h1>
-      <p>AIが毎日自動生成するアプリ起業アイデア集</p>
-    </header>
-    <ul class="idea-list">
-      ${listItems}
-    </ul>`;
-
-  const index = htmlPage({
-    title: SITE_TITLE,
-    description:
-      "AIが毎日自動生成するユニークなアプリ起業アイデアを掲載。GitHub Actions + OpenRouter で完全自動運用。",
-    ogType: "website",
-    path: "",
-    body: indexBody,
-  });
-
-  fs.writeFileSync(path.join(DOCS_DIR, "index.html"), index);
-  console.log(`  生成: docs/index.html (${Math.min(entries.length, MAX_INDEX_ITEMS)} 件表示)`);
-
-  // Verify links
-  console.log("\nリンク検証:");
-  let linkErrors = 0;
-  for (const e of entries) {
-    const htmlPath = path.join(DOCS_IDEAS_DIR, `${e.date}.html`);
-    if (!fs.existsSync(htmlPath)) {
-      console.error(`  ✗ リンク切れ: ideas/${e.date}.html`);
-      linkErrors++;
-    } else {
-      console.log(`  ✓ ideas/${e.date}.html`);
+function article(md) {
+  let html = "",
+    list = false;
+  for (let line of md.split("\n")) {
+    line = esc(line.trim()).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    if (!line || line.startsWith("# ")) continue;
+    if (/^[-*] /.test(line)) {
+      if (!list) html += "<ul>";
+      list = true;
+      html += "<li>" + line.slice(2) + "</li>";
+      continue;
     }
+    if (list) html += "</ul>";
+    list = false;
+    html += line.startsWith("##")
+      ? "<h2>" + line.replace(/^#+ */, "") + "</h2>"
+      : "<p>" + line + "</p>";
   }
-  // Check back links
-  for (const e of entries) {
-    const htmlPath = path.join(DOCS_IDEAS_DIR, `${e.date}.html`);
-    const content = fs.readFileSync(htmlPath, "utf-8");
-    if (!content.includes('href="../"')) {
-      console.error(`  ✗ 戻るリンク欠落: ideas/${e.date}.html`);
-      linkErrors++;
-    }
-  }
-  const indexContent = fs.readFileSync(path.join(DOCS_DIR, "index.html"), "utf-8");
-  if (!indexContent.includes("index.html") && !fs.existsSync(path.join(DOCS_DIR, "index.html"))) {
-    console.error("  ✗ index.html が存在しません");
-    linkErrors++;
-  }
-  console.log(linkErrors === 0 ? "リンク検証: 問題なし" : `リンク検証: ${linkErrors} 件のエラー`);
-  console.log("\nサイトビルド完了");
+  return html + (list ? "</ul>" : "");
 }
-
-build();
+fs.mkdirSync(path.join(docs, "ideas"), { recursive: true });
+let entries = [];
+for (const f of fs
+  .readdirSync(ideas)
+  .filter((f) => /^\d{4}-\d\d-\d\d\.md$/.test(f))
+  .sort()
+  .reverse()) {
+  const id = f.slice(0, 10),
+    md = fs.readFileSync(path.join(ideas, f), "utf8"),
+    file = path.join(docs, "ideas", id + ".html");
+  if (!publishable(md)) {
+    console.warn("掲載対象外", id);
+    fs.writeFileSync(
+      file,
+      '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><title>掲載終了</title><p>この記事は掲載を終了しました。</p><a href="../index.html">アイデア一覧に戻る</a></html>',
+    );
+    continue;
+  }
+  const raw = md.match(/^# (.+)/m)[1],
+    title = esc(
+      raw.match(/「(.+)」$/)?.[1] ||
+        raw.replace(/^AIアプリのアイデア[:：] */, "").replaceAll("**", ""),
+    );
+  const summary = md.match(/^#{2,3} 概要\s+(.+)/m)[1].replaceAll("**", "");
+  const type = Object.keys(categories).find((k) =>
+    categories[k][1].test(raw + summary),
+  );
+  const desc = esc(
+    (id.startsWith("2026-03-") && summaries[id.slice(-2)]) || summary,
+  );
+  const e = {
+    id,
+    title,
+    type,
+    desc,
+    cat: categories[type][0],
+    href: "ideas/" + id + ".html",
+  };
+  entries.push(e);
+  fs.writeFileSync(
+    file,
+    page(
+      `<article><a href="../index.html#ideas">${i.ArrowLeft} 一覧に戻る</a><div class="banner ${type}">${art(e).replace('src="art', 'src="../art')}</div><div class="meta">${date(e)} · ${e.cat}<button id="copy" aria-label="リンクをコピー">${i.Link2}</button>${save(e)}</div><h1>${title}</h1>${article(md)}<a href="../index.html#ideas">${i.ArrowLeft} ほかのアイデアを見る</a></article>`,
+      e,
+    ),
+  );
+}
+const picks = ["24", "19", "17"]
+  .map((day) => entries.find((e) => e.id === "2026-03-" + day))
+  .filter(Boolean);
+const slides = picks.length ? picks : entries.slice(0, 3);
+const hero = slides
+  .map(
+    (e, n) =>
+      `<section class="hero ${e.type}" ${n ? "hidden" : ""}><div class="intro"><div class="meta"><b>${i.Sparkles} PICK UP</b>${date(e)}</div><h1>${e.title}</h1><p>${e.desc}</p><div class="actions"><a href="${e.href}">詳しく見る ${i.ArrowRight}</a>${save(e)}</div></div>${art(e)}</section>`,
+  )
+  .join("");
+const cards = entries
+  .map(
+    (e) =>
+      `<div class="card ${e.type}" data-cat="${e.cat}"><a href="${e.href}"><div class="banner">${art(e, true)}</div><div class="info"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3><p>${e.desc}</p></div></a>${save(e)}</div>`,
+  )
+  .join("");
+const cats = [...new Set(entries.map((e) => e.cat))];
+fs.writeFileSync(
+  path.join(docs, "index.html"),
+  page(`
+<div class="slider" aria-live="polite">${hero}<div class="controls"><button aria-label="前の特集">${i.ChevronLeft}</button><span>01 / 03</span><button aria-label="次の特集">${i.ChevronRight}</button></div></div>
+<section id="ideas"><div class="tools"><h2>アイデア一覧</h2><output></output><button id="random" aria-label="ランダムに読む">${i.Shuffle}<span>ランダム</span></button><button id="sort">${i.ArrowDownWideNarrow}<span>新着順</span></button></div>
+<div class="filters">${["すべて", ...cats].map((c) => `<button>${c}</button>`).join("")}</div><div class="grid">${cards}</div>
+<div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div></section>`),
+);
+console.log(entries.length, "件を掲載");

@@ -4,7 +4,7 @@ OpenRouter の無料モデルを使い、毎日1件のアプリアイデアを�
 
 **サイト URL**: https://toukanno.github.io/ai-app-idea-generator/
 
-デフォルトモデル: `meta-llama/llama-3.3-70b-instruct:free`（完全無料）
+デフォルトモデル: `google/gemma-4-31b-it:free`（完全無料）
 
 ## 仕組み
 
@@ -90,7 +90,7 @@ node scripts/build_site.js
 │   ├── generate_idea.js                     # アプリ案生成（axios + OpenRouter）
 │   └── build_site.js                        # Markdown → HTML + index.html 生成
 ├── docs/                                    # GitHub Pages 公開ディレクトリ
-│   ├── index.html                           # アイデア一覧（最新30件）
+│   ├── index.html                           # アイデア一覧（全件）
 │   └── ideas/YYYY-MM-DD.html               # 各アイデアの記事ページ
 ├── ideas/                                   # 生成されたアプリ案（Markdown）
 │   └── YYYY-MM-DD.md
@@ -110,7 +110,7 @@ node scripts/build_site.js
 | `OPENROUTER_API_KEY is not set` | Secret 未設定 | Settings → Secrets で `OPENROUTER_API_KEY` を設定 |
 | `API Error (HTTP 401)` | API キーが無効 | OpenRouter でキーを再発行して Secret を更新 |
 | `API Error (HTTP 402)` | クレジット不足 | 下記「402 の対処法」を参照 |
-| `API Error (HTTP 429)` | レート制限 | 自動リトライ（10秒×3回）で回復。それでも失敗なら時間をおいて再実行 |
+| `API Error (HTTP 429)` | レート制限 | 自動リトライ（各モデル最大2回）で回復。それでも失敗なら時間をおいて再実行 |
 | `API Error (HTTP 503)` | モデル一時停止 | 時間をおいて再実行 |
 
 ### HTTP 402（クレジット不足）の対処法
@@ -121,16 +121,10 @@ workflow の `MODEL` 環境変数に `:free` 付きモデルを指定します�
 
 ```yaml
 env:
-  MODEL: "meta-llama/llama-3.3-70b-instruct:free,google/gemma-3-27b-it:free,qwen/qwen3-4b:free"
+  MODEL: "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,openrouter/free"
 ```
 
 カンマ区切りで複数モデルを指定すると、失敗時に次のモデルへ自動フォールバックします。
-
-| モデル ID | 特徴 |
-|---|---|
-| `meta-llama/llama-3.3-70b-instruct:free` | 高品質、日本語対応良好（デフォルト） |
-| `google/gemma-3-27b-it:free` | Google 製、バランス型 |
-| `qwen/qwen3-4b:free` | 軽量・高速 |
 
 **対処法B: クレジットを購入して有料モデルを使う**
 
@@ -171,5 +165,10 @@ note への投稿は手動で行います。
 - **モデル変更**: workflow の `MODEL` 環境変数を書き換えるだけ
 - **プロンプト改良**: `generate_idea.js` の `content` を編集してジャンル指定や制約を追加
 - **通知連携**: workflow に Slack / Discord 通知ステップを追加
-- **カテゴリ分類**: 生成時にタグを付与し、カテゴリ別ページを生成
 - **RSS フィード**: `build_site.js` に RSS 生成を追加
+
+## サイトの編集
+
+記事の原稿は ideas/ にあります。変更後は node scripts/build_site.js を実行し、生成した docs/ もコミットします。見出し、概要、機能の箇条書きが不足する記事は scripts/quality.js で除外します。特集の選定とカテゴリ判定は scripts/build_site.js で調整できます。
+
+検索と絞り込みは docs/app.js、配色とレイアウトは docs/style.css、イラストは docs/art/ で管理します。保存と配色はブラウザの localStorage に記録されます。アイコンは Lucide を使用しています（docs/lucide-license.txt）。
