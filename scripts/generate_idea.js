@@ -79,7 +79,7 @@ async function callApi(model, prompt) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      timeout: 60000,
+      timeout: 240000,
     },
   );
   return res.data?.choices?.[0]?.message?.content;
@@ -117,6 +117,7 @@ async function generateWithRetry(prompt, label) {
             console.error("→ クレジット不足。次のモデルへ...");
             break;
           } else if (status === 429) {
+            if (attempt === MAX_RETRIES || model !== "openrouter/free") break;
             console.error(`→ レート制限。${RETRY_DELAY_MS / 1000}秒待機...`);
             await sleep(RETRY_DELAY_MS);
             continue;
@@ -127,7 +128,7 @@ async function generateWithRetry(prompt, label) {
         if (attempt < MAX_RETRIES) await sleep(RETRY_DELAY_MS);
       }
     }
-    if (content) break;
+
     console.error(`[${label}] ${model} で失敗。次のモデルへ...\n`);
   }
 

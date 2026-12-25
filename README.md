@@ -4,7 +4,7 @@ OpenRouter の無料モデルを使い、毎日1件のアプリアイデアを�
 
 **サイト URL**: https://toukanno.github.io/ai-app-idea-generator/
 
-デフォルトモデル: `google/gemma-4-31b-it:free`（完全無料）
+既定では `openrouter/free` で無料モデルを選びます。
 
 ## 仕組み
 
@@ -121,7 +121,7 @@ workflow の `MODEL` 環境変数に `:free` 付きモデルを指定します�
 
 ```yaml
 env:
-  MODEL: "google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,openrouter/free"
+  MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
 ```
 
 カンマ区切りで複数モデルを指定すると、失敗時に次のモデルへ自動フォールバックします。
