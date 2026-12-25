@@ -63,7 +63,7 @@ update();
 document.addEventListener("keydown", (ev) => {
   if (
     ev.key === "/" &&
-    document.activeElement !== search &&
+    !ev.target.closest("input,textarea,[contenteditable]") &&
     !ev.metaKey &&
     !ev.ctrlKey
   ) {

@@ -1001,3 +1001,94 @@ aside button {
 #memo small {
   margin-bottom: 0;
 }
+#tool {
+  margin: 26px 0;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  scroll-margin: 16px;
+  overflow-wrap: anywhere;
+}
+.tool-head,
+.tool-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tool-head {
+  justify-content: space-between;
+}
+#tool h2,
+#tool h3 {
+  margin: 0;
+}
+#tool p,
+#tool small {
+  display: block;
+  color: var(--sub);
+  margin: 14px 0;
+}
+.tool-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+#tool label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+#tool textarea,
+#tool input:not([type="checkbox"]),
+.tool-result {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+  margin-top: 6px;
+}
+#tool :focus-visible {
+  outline: 2px solid var(--purple);
+}
+#tool input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--purple);
+  vertical-align: middle;
+  margin-right: 8px;
+}
+#tool pre {
+  white-space: pre-wrap;
+  font: inherit;
+  line-height: 1.8;
+}
+#tool button {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 14px;
+  color: var(--ink);
+  background: var(--paper);
+}
+#tool [data-demo],
+#tool [data-copy-result] {
+  background: #6141d8;
+  color: white;
+}
+#tool button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 700px) {
+  .tool-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

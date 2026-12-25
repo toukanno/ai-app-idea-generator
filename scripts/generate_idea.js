@@ -6,7 +6,7 @@ const models = (process.env.MODEL || "openrouter/free")
   .split(",")
   .map((s) => s.trim());
 
-const SITE_URL = "https://toukanno.github.io/ai-app-idea-generator";
+const t = require("./tools");
 const MAX_RETRIES = 2;
 const RETRY_DELAY_MS = 10000;
 
@@ -66,12 +66,7 @@ async function generateWithRetry(
           ?.trim()
           .replace(/^```(?:markdown|md)?\s*\n/i, "")
           .replace(/\n```$/, "");
-        if (
-          content &&
-          (label === "note" || publishable(content)) &&
-          accept(content)
-        )
-          return content.trim();
+        if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
           const problems = issues(cleanNoteContent(content), promptSource);
           console.log("編集チェック", problems.join(", "));
@@ -156,9 +151,9 @@ async function run() {
   const date = new Date().toLocaleDateString("sv-SE", {
     timeZone: "Asia/Tokyo",
   });
-  const pageUrl = `${SITE_URL}/ideas/${date}.html`;
 
   if (fs.existsSync(`ideas/${date}.md`) && fs.existsSync(`note/${date}.md`)) {
+    t.readTool(date, "tools");
     console.log("本日の記事は作成済みです");
     return;
   }
@@ -177,12 +172,31 @@ async function run() {
           .filter(publishable)
       : [];
     const avoid = previous.slice(-24).map(titleOf).join("、");
-    ideaContent = await generateWithRetry(
-      IDEA_PROMPT + "\n既出の案とは異なるテーマを選ぶこと。既出：" + avoid,
+    let pair;
+    const { kind, instruction } = t.toolPrompt(date);
+    const raw = await generateWithRetry(
+      IDEA_PROMPT +
+        "\n既出の案とは異なるテーマを選ぶこと。既出：" +
+        avoid +
+        "\n" +
+        instruction,
       "ideas",
-      (text) => uniqueIdea(text, previous),
+      (text) => {
+        try {
+          pair = t.parse(text, kind);
+          return publishable(pair.idea) && uniqueIdea(pair.idea, previous);
+        } catch {
+          return false;
+        }
+      },
     );
-    if (!ideaContent) process.exit(1);
+    if (!raw) process.exit(1);
+    ideaContent = pair.idea;
+    fs.mkdirSync("tools", { recursive: true });
+    fs.writeFileSync(
+      "tools/" + date + ".json",
+      JSON.stringify(pair.spec, null, 2) + "\n",
+    );
     fs.mkdirSync("ideas", { recursive: true });
     fs.writeFileSync(articleFile, ideaContent);
   }
@@ -191,15 +205,34 @@ async function run() {
   console.log("\n15秒待機（レート制限回避）...");
   await sleep(15000);
   console.log("=== note 用記事を生成 ===");
+  const spec = t.readTool(date, "tools");
+  const details =
+    spec.kind === "memo"
+      ? ""
+      : t.instructions[spec.kind] +
+        "\n" +
+        JSON.stringify(spec) +
+        "\n記入例の実際の結果\n" +
+        require("../docs/tool").compute(spec.kind, spec.samples).text;
   const noteContent = await generateWithRetry(
-    notePrompt(ideaContent),
+    notePrompt(ideaContent) +
+      "\n開発前のAIアプリと、記事付属の無料の手動ツールを区別する。本文に「" +
+      spec.title +
+      "」の名称を正確に含め、記入例と結果を使って判断がどう変わるかを説明する。リンクは後で自動追加する。\n" +
+      details,
     "note",
-    (text) => issues(cleanNoteContent(text), ideaContent).length === 0,
+    (text) =>
+      cleanNoteContent(text)
+        .split("\n")
+        .slice(1)
+        .join("\n")
+        .includes(spec.title) &&
+      issues(cleanNoteContent(text), ideaContent).length === 0,
     ideaContent,
   );
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);
-    const footer = `\n\n---\n\n詳細版はこちら:\n${pageUrl}\n`;
+    const footer = `\n\n${t.footer(date, spec)}\n`;
     fs.mkdirSync("note", { recursive: true });
     fs.writeFileSync(`note/${date}.md`, cleaned + footer);
     console.log(`保存完了: note/${date}.md`);
@@ -208,6 +241,7 @@ async function run() {
     updateNoteIndex(date, title);
     console.log(`一覧更新: note/index.md`);
   } else {
+    process.exitCode = 1;
     console.error("note 用記事の生成に失敗しました（ideas 用は保存済み）");
   }
 }

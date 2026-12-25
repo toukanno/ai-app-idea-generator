@@ -50,3 +50,9 @@ npm run build
 | 配信状況を調べる | [GitHub Actions](https://github.com/toukanno/ai-app-idea-generator/actions) と [運用ガイド](guides/operations.md) |
 
 GitHub Pages は main の docs/ を公開します。記事や生成処理を変更したら、再生成したファイルもコミットしてください。アイコンには [Lucide](docs/lucide-license.txt) を使っています。
+
+## 記事から使えるミニツール
+
+[買い忘れ防止リスト](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-16.html#tool) と [復習スケジュール](https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-17.html#tool) で「記入例を試す」を押すと、入力と結果を見比べられます。自分の内容に書き換え、結果をコピーできます。
+
+新規記事はリストの照合、時間割、整数配分、優先順位、チェックリストの5種類から日替わりで処理を選びます。記事と一緒に入力欄や記入例を設計し、検証済みの処理をブラウザ内で実行します。AIアプリ本体は企画段階です。

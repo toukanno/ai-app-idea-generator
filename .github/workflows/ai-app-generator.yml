@@ -10,6 +10,7 @@ concurrency: daily-idea-generation
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   generate:
@@ -36,13 +37,13 @@ jobs:
         run: node scripts/generate_idea.js
 
       - name: Build site
-        run: npm run build && node --test scripts/site.test.js
+        run: npm run check
 
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ideas/ docs/
+          git add ideas/ docs/ tools/
           if [ -d note ]; then git add note/; fi
           if git diff --cached --quiet; then
             echo "変更なし、スキップ"
@@ -51,3 +52,21 @@ jobs:
             git commit -m "idea: ${DATE} のアプリ案を追加"
             git push
           fi
+
+      - name: Publish and verify today's interactive page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day=$(TZ=Asia/Tokyo date +%F)
+          test -f "note/$day.md"
+          test -f "docs/ideas/$day.html"
+          url=$(tail -1 "note/$day.md")
+          [[ "$url" == "https://toukanno.github.io/ai-app-idea-generator/ideas/$day.html#tool" || "$url" == "https://toukanno.github.io/ai-app-idea-generator/ideas/$day.html#memo" ]]
+          if ! curl -fsS "$url" -o "$RUNNER_TEMP/live.html" || ! cmp -s "$RUNNER_TEMP/live.html" "docs/ideas/$day.html"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+          for attempt in {1..12}; do
+            if node scripts/check_live.js "$day"; then exit 0; fi
+            sleep 20
+          done
+          exit 1

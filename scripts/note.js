@@ -154,15 +154,19 @@ async function record(info, sha) {
   });
   return result.content.sha;
 }
-function prepare(date, md, idea) {
-  const link =
-    "https://toukanno.github.io/ai-app-idea-generator/ideas/" + date + ".html";
-  const footer = "---\n\n詳細版はこちら:\n" + link;
+const t = require("./tools");
+function prepare(date, md, idea, spec = t.readTool(date)) {
+  const link = t.linkFor(date, spec);
+  const footer = t.footer(date, spec);
   ensure(md.trim().endsWith(footer));
   const article = md.trim().slice(0, -footer.length).trim();
   const problems = issues(article, idea);
   if (problems.length) throw Error("Editorial review: " + problems.join(", "));
   const [head, ...lines] = article.split("\n");
+  ensure(
+    (spec.kind === "memo" || lines.join("\n").includes(spec.title)) &&
+      idea.includes(spec.title),
+  );
   const title = head.slice(2).trim();
   const html = [];
   for (const raw of lines) {
@@ -176,7 +180,13 @@ function prepare(date, md, idea) {
     else html.push("<p>" + line.replace(/^[-*] /, "・") + "</p>");
   }
   html.push("<p>AIを活用した企画記事です。本文の利用例は架空です。</p>");
-  html.push('<p><a href="' + link + '">AI App Ideasで企画の詳細を読む</a></p>');
+  html.push(
+    '<p><a href="' +
+      link +
+      '">' +
+      spec.title.replaceAll("&", "&amp;") +
+      "を試す（登録不要・無料）</a></p>",
+  );
   return { title, link, html: html.join("") };
 }
 async function post(p, item, reserve) {
@@ -262,6 +272,12 @@ async function publish(p, password) {
   const item = prepare(day, read("note"), read("ideas"));
   const site = await fetch(item.link);
   ensure(site.ok && deployed(await site.text(), day));
+  const preview = await p.context().browser().newPage();
+  try {
+    await require("./verify_tool")(preview, day, item.link);
+  } finally {
+    await preview.close();
+  }
   // Fail closed across runs. Never loop on a login challenge.
   stage = "authentication paused; review the last cloud login";
   const authPath = "/contents/history/auth.json";
