@@ -156,9 +156,21 @@
             "aria-pressed",
             list(fields[2].value).includes(btn.dataset.day),
           );
-      const result = spec.controls
-        ? ArchiveTools.run(spec.kind, values())
-        : compute(spec.kind, values(), checked);
+      const metrics = $("[data-metrics]");
+      metrics.replaceChildren();
+      const result =
+        spec.kind === "custom"
+          ? ToolProgram.run(spec, values())
+          : spec.controls
+            ? ArchiveTools.run(spec.kind, values())
+            : compute(spec.kind, values(), checked);
+      for (const [name, display] of result.metrics || []) {
+        const cell = document.createElement("div"),
+          value = document.createElement("strong");
+        value.textContent = display;
+        cell.append(name, value);
+        metrics.append(cell);
+      }
       for (const [title, value, caption] of result.bars || []) {
         const row = document.createElement("div"),
           bar = document.createElement("meter"),
@@ -207,6 +219,24 @@
     fill(spec.samples);
     $("[data-restore]").hidden = false;
   };
+  if (spec.kind === "custom") {
+    const btn = $("[data-compare]");
+    const idx = spec.samples.findIndex((v, i) => v !== spec.alternate[i]);
+    btn.textContent =
+      spec.labels[idx] + "を" + spec.alternate[idx] + "に変更して比較";
+    btn.onclick = () => {
+      if (!backup) backup = [values(), new Set(checked)];
+      fill(spec.alternate);
+      $("[data-restore]").hidden = false;
+      $("small").textContent =
+        "記入例との比較　" +
+        spec.outputs[spec.test[0]][0] +
+        "　" +
+        spec.test[1] +
+        " → " +
+        spec.test[2];
+    };
+  }
   $("[data-restore]").onclick = () => {
     fill(...backup);
     backup = null;

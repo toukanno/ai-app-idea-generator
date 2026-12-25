@@ -19,6 +19,31 @@ module.exports = async function verify(p, id, url) {
     spec,
   );
   await p.click("#tool [data-demo]");
+  if (spec.kind === "custom") {
+    const { run } = require("../docs/program");
+    const check = async (values) => {
+      assert.deepEqual(
+        await p
+          .locator("#tool [data-field]")
+          .evaluateAll((nodes) => nodes.map((n) => n.value)),
+        values,
+      );
+      assert.equal(await p.textContent("#tool pre"), run(spec, values).text);
+      assert.ok(await p.isEnabled("[data-copy-result]"));
+    };
+    await check(spec.samples);
+    await p.click("[data-compare]");
+    await check(spec.alternate);
+    const i = spec.samples.findIndex((v, j) => v !== spec.alternate[j]);
+    const field = p.locator("[data-field]").nth(i);
+    if (Array.isArray(spec.controls[i]))
+      await field.selectOption(spec.samples[i]);
+    else await field.fill(spec.samples[i]);
+    await check(spec.samples);
+    await p.click("[data-restore]");
+    assert.ok(await p.isDisabled("[data-copy-result]"));
+    return;
+  }
   const result = compute(spec.kind, spec.samples);
   assert.equal(await p.textContent("#tool pre"), result.text);
   assert.ok(await p.isEnabled("[data-copy-result]"));

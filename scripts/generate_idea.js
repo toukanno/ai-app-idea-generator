@@ -69,6 +69,7 @@ async function generateWithRetry(
         if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
           const problems = issues(cleanNoteContent(content), promptSource);
+          problems.push("ツール名と指定した両方の出力値も本文に明記");
           console.log("編集チェック", problems.join(", "));
           prompt =
             originalPrompt +
@@ -80,6 +81,19 @@ async function generateWithRetry(
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
       } catch (err) {
+        if (
+          label === "ideas" &&
+          content &&
+          err.message.startsWith("ツール検査")
+        ) {
+          prompt =
+            originalPrompt +
+            "\n前稿の改善点：" +
+            err.message +
+            "。記事と設定を両方完全に書き直す。\n" +
+            content.slice(0, 6000);
+          console.log("ツール設計を再試行");
+        }
         content = null;
         if (err.response) {
           const status = err.response.status;
@@ -148,7 +162,9 @@ async function run() {
     process.exit(1);
   }
 
-  const date = new Date().toLocaleDateString("sv-SE", {
+  const date = new Date(
+    Date.now() + (process.env.PREVIEW_ONLY === "yes" ? 86400000 : 0),
+  ).toLocaleDateString("sv-SE", {
     timeZone: "Asia/Tokyo",
   });
 
@@ -173,7 +189,7 @@ async function run() {
       : [];
     const avoid = previous.slice(-24).map(titleOf).join("、");
     let pair;
-    const { kind, instruction } = t.toolPrompt(date);
+    const { instruction } = t.program;
     const raw = await generateWithRetry(
       IDEA_PROMPT +
         "\n既出の案とは異なるテーマを選ぶこと。既出：" +
@@ -183,10 +199,10 @@ async function run() {
       "ideas",
       (text) => {
         try {
-          pair = t.parse(text, kind);
+          pair = t.parse(text);
           return publishable(pair.idea) && uniqueIdea(pair.idea, previous);
-        } catch {
-          return false;
+        } catch (err) {
+          throw Error("ツール検査 " + err.message.slice(0, 100));
         }
       },
     );
@@ -207,18 +223,22 @@ async function run() {
   console.log("=== note 用記事を生成 ===");
   const spec = t.readTool(date, "tools");
   const details =
-    spec.kind === "memo"
-      ? ""
-      : t.instructions[spec.kind] +
-        "\n" +
-        JSON.stringify(spec) +
-        "\n記入例の実際の結果\n" +
-        require("../docs/tool").compute(spec.kind, spec.samples).text;
+    spec.kind === "custom"
+      ? t.program.describe(spec)
+      : spec.kind === "memo"
+        ? ""
+        : t.instructions[spec.kind] +
+          "\n" +
+          JSON.stringify(spec) +
+          "\n記入例の実際の結果\n" +
+          require("../docs/tool").compute(spec.kind, spec.samples).text;
   const noteContent = await generateWithRetry(
     notePrompt(ideaContent) +
       "\n開発前のAIアプリと、記事付属の無料の手動ツールを区別する。本文に「" +
       spec.title +
-      "」の名称を正確に含め、記入例と結果を使って判断がどう変わるかを説明する。リンクは後で自動追加する。\n" +
+      "」の名称を正確に含め、記入例の条件を1つ変えると判断がどう変わるかを説明する。2例の比較結果は次の表記を本文にそのまま含める。「" +
+      (spec.test?.slice(1).join("」「") || spec.title) +
+      "」。リンクは後で自動追加する。\n" +
       details,
     "note",
     (text) =>
@@ -227,6 +247,12 @@ async function run() {
         .slice(1)
         .join("\n")
         .includes(spec.title) &&
+      (!spec.test ||
+        spec.test
+          .slice(1)
+          .every((x) =>
+            cleanNoteContent(text).split("\n").slice(1).join("\n").includes(x),
+          )) &&
       issues(cleanNoteContent(text), ideaContent).length === 0,
     ideaContent,
   );

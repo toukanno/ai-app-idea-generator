@@ -27,19 +27,22 @@ module.exports = function home(entries, esc) {
   const tiles = tools
     .map((e) => {
       const { kind, title, labels = [] } = e.tool;
-      const [message, icon] = items[kind] || [
-        {
-          sleepLog: "最大7回の就寝・起床時刻をグラフ化",
-          habit: "達成率と連続日数を7日間で集計",
-          mood: "朝・昼・夜の気分をグラフで比較",
-          field: "観察記録と次に見たい特徴を整理",
-          meal: "在庫と調理時間で12品から検索",
-          recipe: "人数で分量を換算してレシピを保存",
-          mix: "2つの工夫から3通りの試作案を作成",
-          skills: "必須と歓迎に分けてスキルを比較",
-        }[kind],
-        e.tool.icon,
-      ];
+      const [message, icon] =
+        kind === "custom"
+          ? [e.tool.help.split("。")[0], "M3 5h18v14H3zM3 10h18M8 10v9m4-4h5"]
+          : items[kind] || [
+              {
+                sleepLog: "最大7回の就寝・起床時刻をグラフ化",
+                habit: "達成率と連続日数を7日間で集計",
+                mood: "朝・昼・夜の気分をグラフで比較",
+                field: "観察記録と次に見たい特徴を整理",
+                meal: "在庫と調理時間で12品から検索",
+                recipe: "人数で分量を換算してレシピを保存",
+                mix: "2つの工夫から3通りの試作案を作成",
+                skills: "必須と歓迎に分けてスキルを比較",
+              }[kind],
+              e.tool.icon,
+            ];
       const desc =
         e.id === "2026-03-16" || e.id === "2026-03-17" || kind === "memo"
           ? message

@@ -167,6 +167,10 @@ function prepare(date, md, idea, spec = t.readTool(date)) {
     (spec.kind === "memo" || lines.join("\n").includes(spec.title)) &&
       idea.includes(spec.title),
   );
+  if (spec.kind === "custom")
+    ensure(
+      spec.test.slice(1).every((value) => lines.join("\n").includes(value)),
+    );
   const title = head.slice(2).trim();
   const html = [];
   for (const raw of lines) {

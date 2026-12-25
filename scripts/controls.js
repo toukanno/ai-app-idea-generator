@@ -13,6 +13,9 @@ module.exports = function controls(spec, esc) {
         );
       const field = Array.isArray(type)
         ? "<select data-field>" +
+          (spec.kind === "custom"
+            ? '<option value="">選択してください</option>'
+            : "") +
           type.map((x) => "<option>" + esc(x) + "</option>").join("") +
           "</select>"
         : type && type !== "area"
@@ -21,7 +24,15 @@ module.exports = function controls(spec, esc) {
             '" placeholder="' +
             hint +
             '" maxlength="150" ' +
-            (type === "number" ? 'min="1"' : "") +
+            (type === "number"
+              ? spec.bounds
+                ? 'step="any" min="' +
+                  spec.bounds[n][0] +
+                  '" max="' +
+                  spec.bounds[n][1] +
+                  '"'
+                : 'min="1"'
+              : "") +
             ">"
           : '<textarea data-field rows="' +
             (spec.kind === "sleepLog" && n === 0

@@ -10,20 +10,15 @@ test("a thin draft is revised before saving and same-day generation is idempoten
     const script = path.resolve("scripts/generate_idea.js");
     const idea = fs.readFileSync("ideas/2026-12-26.md", "utf8");
     const essay = fs.readFileSync("note/2026-12-26.md", "utf8").split("---")[0];
-    const spec = {
-      kind: "checklist",
-      title: "つづきメモ",
-      labels: ["再開する手順"],
-      samples: ["保存を確認\n差分を見る"],
-    };
+    const spec = require("./custom.fixture.json");
     const response =
       idea.replace("中断メモを一行", "つづきメモで中断メモを一行") +
       "\n## ツール設定\n" +
       JSON.stringify(spec);
     const mock = `
-  global.Date=class extends Date{constructor(...args){super(...(args.length?args:["2026-12-27T03:00:00Z"]))}};
+  global.Date=class extends Date{static now(){return Date.parse("2026-12-27T03:00:00Z")}constructor(...args){super(...(args.length?args:["2026-12-27T03:00:00Z"]))}};
   const axios=require(${JSON.stringify(require.resolve("axios"))})
-  const replies=${JSON.stringify([response, "# 短すぎる記事", essay.replace("金曜の夜", "つづきメモで金曜の夜")])}
+  const replies=${JSON.stringify([response, "# 短すぎる記事", essay.replace("金曜の夜", "つづきメモで「2件」と「1件」を比較する金曜の夜")])}
   global.setTimeout=fn=>fn()
   axios.post=async(_,request)=>{
    if(replies.length===1&&!request.messages[0].content.includes("前稿の改善点"))process.exit(10)

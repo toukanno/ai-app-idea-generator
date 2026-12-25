@@ -2022,3 +2022,30 @@ meter::-webkit-meter-optimum-value {
     padding: 7px 3px;
   }
 }
+.examples,
+[data-metrics] {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+.reader #tool .examples button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+[data-metrics] > div {
+  flex: 1 1 110px;
+  min-width: 0;
+  background: var(--paper);
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+[data-metrics] strong {
+  display: block;
+  color: var(--purple);
+  font-size: 20px;
+}

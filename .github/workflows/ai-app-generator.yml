@@ -4,7 +4,12 @@ on:
   schedule:
     - cron: "0 0 * * *" # 毎日 UTC 0:00（JST 9:00）
     - cron: "15 5 * * *" # JST 14:15 未生成分のみ再試行
-  workflow_dispatch: # 手動実行用
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "翌日分を試作し、公開・保存せずテストする"
+        type: boolean
+        default: false
 
 concurrency: daily-idea-generation
 
@@ -32,6 +37,7 @@ jobs:
 
       - name: Generate app idea
         env:
+          PREVIEW_ONLY: ${{ inputs.preview && 'yes' || 'no' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
         run: node scripts/generate_idea.js
@@ -39,7 +45,10 @@ jobs:
       - name: Build site
         run: npm run check
 
+      - name: Verify the draft and its exact tool link
+        run: node scripts/check_draft.js
       - name: Commit and push
+        if: ${{ !inputs.preview }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -54,6 +63,7 @@ jobs:
           fi
 
       - name: Publish and verify today's interactive page
+        if: ${{ !inputs.preview }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
