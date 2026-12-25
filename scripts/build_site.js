@@ -13,7 +13,7 @@ const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const categories = {
-  sleep: ["ヘルスケア", /睡眠|健康|習慣|運動/],
+  sleep: ["ヘルスケア", /睡眠|健康|習慣|運動|感情|ストレス|メンタル/],
   nature: ["自然・旅行", /探索|自然|旅行|観光/],
   study: ["学習", /学習|記憶|勉強|復習/],
   food: ["フード", /料理|食材|献立|レシピ/],
@@ -49,7 +49,9 @@ function save(e) {
 function art(e, card = false) {
   const variants = { "2026-03-15": "dish", "2026-03-12": "tomato" };
   const icon =
-    variants[e.id] || (card && e.type === "sleep" ? "clock" : e.type);
+    variants[e.id] ||
+    (/感情|ストレス|メンタル/.test(e.title + e.desc) ? "heart" : null) ||
+    (card && e.type === "sleep" ? "clock" : e.type);
   return `<img class="art" alt="" src="art/${icon}.svg">`;
 }
 function date(e) {
