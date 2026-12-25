@@ -68,6 +68,38 @@ function validate(spec) {
   };
 }
 function parse(raw, dir = "tools") {
+  if (raw.trim().startsWith("{")) {
+    const { name, summary, features, target, price, experiment, tool } =
+      JSON.parse(raw);
+    if (
+      !Array.isArray(features) ||
+      features.length < 3 ||
+      features.length > 6 ||
+      ![name, summary, target, price, experiment, ...features].every(
+        (x) => typeof x === "string" && x.trim() && !/[\n\r]/.test(x),
+      )
+    )
+      throw Error("name,summary,features,target,price,experimentの形式を確認");
+    const spec = validate(tool);
+    if (spec.kind !== "custom") throw Error("専用ツールが必要です");
+    raw = [
+      "# " + name,
+      "## 概要",
+      summary,
+      "## 主な機能",
+      ...features.map((s) => "- " + s),
+      "## 想定ユーザー",
+      target,
+      "## 収益化のアイデア",
+      price,
+      "## 最初に作る機能",
+      spec.title + "。" + spec.help,
+      "## 最初の検証",
+      experiment,
+      "## ツール設定",
+      JSON.stringify(spec),
+    ].join("\n");
+  }
   const parts = raw.split(/^## ツール設定[ \t]*$/m);
   if (parts.length !== 2) throw Error("Missing tool settings");
   const spec = validate(

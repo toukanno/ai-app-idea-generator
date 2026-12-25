@@ -11,10 +11,20 @@ test("a thin draft is revised before saving and same-day generation is idempoten
     const idea = fs.readFileSync("ideas/2026-12-26.md", "utf8");
     const essay = fs.readFileSync("note/2026-12-26.md", "utf8").split("---")[0];
     const spec = require("./custom.fixture.json");
-    const response =
-      idea.replace("中断メモを一行", "つづきメモで中断メモを一行") +
-      "\n## ツール設定\n" +
-      JSON.stringify(spec);
+    const response = JSON.stringify({
+      name: "つづきメモ",
+      summary:
+        "個人開発を中断して再開するときに、通信と通知を比較し、次に確認するファイルがどこかを整理します。",
+      features: [
+        "通信の件数を比較する",
+        "確認すべき処理を見つける",
+        "作業のメモを作る",
+      ],
+      target: "個人開発者",
+      price: "無料版で試す",
+      experiment: "再開までの時間を比べる",
+      tool: spec,
+    });
     const mock = `
   global.Date=class extends Date{static now(){return Date.parse("2026-12-27T03:00:00Z")}constructor(...args){super(...(args.length?args:["2026-12-27T03:00:00Z"]))}};
   const axios=require(${JSON.stringify(require.resolve("axios"))})

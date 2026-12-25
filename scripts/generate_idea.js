@@ -7,35 +7,27 @@ const models = (process.env.MODEL || "openrouter/free")
   .map((s) => s.trim());
 
 const t = require("./tools");
-const MAX_RETRIES = 2;
+const MAX_RETRIES = 4;
 const RETRY_DELAY_MS = 10000;
 
 const { publishable, titleOf, uniqueIdea } = require("./quality");
-const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提案してください。具体的な日常の悩みを解決する、独自性のある案にしてください。以下のMarkdownのみを出力。コードフェンス不要。
-# 短いアプリ名のみ
-## 概要
-誰の何をどう解決するか、自然な日本語で90字以内。
-## 主な機能
-- **機能名**: 使い方の具体例（この形式で3〜5項目）
-## 想定ユーザー
-具体的な利用者像
-## 収益化のアイデア
-料金と価値の仮説
-## 最初に作る機能
-最初の試作品でユーザーが行う一つの操作と結果を80字以内で。
-## 最初の検証
-小規模な実験の手順と成功の指標`;
-
+const IDEA_PROMPT = `日本語で日常の悩みを解決する独創的なAIアプリの企画と、実際にブラウザで動く専用ツールを設計する。JSONオブジェクトを1個だけ返す。Markdownやコード囲いは不要。
+{"name":"アプリ名","summary":"具体的な課題と解決方法を90字以内で","features":["機能名と具体例1","機能名と具体例2","機能名と具体例3"],"target":"想定ユーザー","price":"料金と価値の仮説","experiment":"最初の検証手順と判定指標","tool":{専用ツールのJSON}}
+各項目は日本語の自然な文。featuresは3項目以上。toolは次の仕様で作成。`;
 const { issues, notePrompt } = require("./editorial");
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function callApi(model, prompt) {
+async function callApi(model, prompt, label) {
   const res = await axios.post(
     "https://openrouter.ai/api/v1/chat/completions",
     {
       model: model,
+      ...(label === "ideas"
+        ? { response_format: { type: "json_object" } }
+        : {}),
+      max_tokens: 4500,
       messages: [{ role: "user", content: prompt }],
     },
     {
@@ -43,7 +35,8 @@ async function callApi(model, prompt) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      timeout: 120000,
+      signal: AbortSignal.timeout(85000),
+      timeout: 85000,
     },
   );
   return res.data?.choices?.[0]?.message?.content;
@@ -62,9 +55,9 @@ async function generateWithRetry(
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       console.log(`[${label}] モデル: ${model} 試行 ${attempt}/${MAX_RETRIES}`);
       try {
-        content = (await callApi(model, prompt))
+        content = (await callApi(model, prompt, label))
           ?.trim()
-          .replace(/^```(?:markdown|md)?\s*\n/i, "")
+          .replace(/^```(?:markdown|md|json)?\s*\n/i, "")
           .replace(/\n```$/, "");
         if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
@@ -200,7 +193,9 @@ async function run() {
       (text) => {
         try {
           pair = t.parse(text);
-          return publishable(pair.idea) && uniqueIdea(pair.idea, previous);
+          if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
+            throw Error("記事の形式、内容または既出案との重複を確認");
+          return true;
         } catch (err) {
           throw Error("ツール検査 " + err.message.slice(0, 100));
         }
