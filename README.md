@@ -139,15 +139,14 @@ env:
 
 ## note 運用手順
 
-毎日の Actions 実行で `note/YYYY-MM-DD.md` が自動生成されます。
-note への投稿は手動で行います。
+日本時間の9時に記事を生成し、14時15分に未生成分を再試行します。生成済みのサイト記事は再利用します。
 
-### 運用フロー
+note への公開は .github/workflows/note.yml で管理します。通常のログイン画面と投稿画面を利用するため、仕様変更、追加認証、アクセス制限等で停止することがあります。
 
-1. **GitHub Actions が毎日自動実行** — アプリ案 + note 用記事が生成される
-2. **`note/YYYY-MM-DD.md` を開く** — GitHub 上で直接閲覧またはローカルで開く
-3. **note に貼り付け** — Markdown をそのままコピーして note の記事作成画面にペースト
-4. **公開** — タイトル・タグを確認して公開
+1. GitHub Actions の Secret に NOTE_PASSWORD を登録します。連携先のSNSのパスワードは使わないでください。ワークフロー変更権限を持つ人を信頼できることを確認してください。
+2. Publish daily idea to note を check で実行し、本人確認の成功を確認します。probe はパスワードを使わずフォームまで確認します。
+3. 他の投稿スケジュールを停止してからリポジトリ変数 NOTE_ENABLED を true にすると、毎日11時15分と18時15分に当日分の無料記事を確認します。停止するには変数を削除します。
+4. note-history ブランチの history/YYYY-MM-DD.json に送信直前の pending と公開確認後の published を記録します。pending の場合は再送せず、note 側の公開状況を確認してください。記録には公開予定URLとタイトルが含まれます。
 
 ### note 用記事の特徴
 

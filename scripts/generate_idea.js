@@ -30,7 +30,7 @@ const NOTE_PROMPT = `あなたは日本語のブログライターです。以�
 
 # （アプリ名だけ。記号や装飾なし）
 
-こんにちは。（導入文を2〜3文で書く）
+（利用者の日常の悩みを具体的な場面で示す導入文を2〜3文で書く）
 
 ## 概要
 
@@ -53,6 +53,9 @@ const NOTE_PROMPT = `あなたは日本語のブログライターです。以�
 （読者への呼びかけで締める。1〜2文で）
 
 ルール:
+- 開発前の企画として仮定形で書く。実在、提供中、効果や実績を断定しない。
+- 利用例を具体的にし、ダウンロードへの誘導、URL、HTML、個人情報を入れない。
+- 機能の箇条書きは行頭を「- 」にする。
 - すべて日本語で書くこと（英語・中国語・韓国語を混ぜない）
 - 各見出しの後に必ず空行を入れること
 - 「---」は出力しないこと
@@ -184,18 +187,21 @@ async function run() {
   const date = new Date().toISOString().slice(0, 10);
   const pageUrl = `${SITE_URL}/ideas/${date}.html`;
 
-  if (fs.existsSync(`ideas/${date}.md`)) {
+  if (fs.existsSync(`ideas/${date}.md`) && fs.existsSync(`note/${date}.md`)) {
     console.log("本日の記事は作成済みです");
     return;
   }
-  // 1. ideas 用の記事生成
-  console.log("=== ideas 用記事を生成 ===");
-  const ideaContent = await generateWithRetry(IDEA_PROMPT, "ideas");
-  if (!ideaContent) process.exit(1);
-
-  fs.mkdirSync("ideas", { recursive: true });
-  fs.writeFileSync(`ideas/${date}.md`, ideaContent);
-  console.log(`保存完了: ideas/${date}.md`);
+  const articleFile = `ideas/${date}.md`;
+  let ideaContent;
+  if (fs.existsSync(articleFile)) {
+    ideaContent = fs.readFileSync(articleFile, "utf8");
+    if (!publishable(ideaContent)) throw new Error("記事の形式が不正です");
+  } else {
+    ideaContent = await generateWithRetry(IDEA_PROMPT, "ideas");
+    if (!ideaContent) process.exit(1);
+    fs.mkdirSync("ideas", { recursive: true });
+    fs.writeFileSync(articleFile, ideaContent);
+  }
 
   // 2. note 用の記事生成（レート制限回避のため少し待つ）
   console.log("\n15秒待機（レート制限回避）...");

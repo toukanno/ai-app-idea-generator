@@ -7,7 +7,7 @@ on:
       mode:
         type: choice
         default: check
-        options: [check, publish]
+        options: [check, probe, publish]
         description: Check login only or publish today's article
 permissions:
   contents: write
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   note:
-    if: github.ref == 'refs/heads/main' && (inputs.mode == 'check' || vars.NOTE_ENABLED == 'true')
+    if: github.ref == 'refs/heads/main' && (inputs.mode == 'check' || inputs.mode == 'probe' || vars.NOTE_ENABLED == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -30,7 +30,7 @@ jobs:
       - run: node --test scripts/*.test.js
       - name: Verify note account or publish
         env:
-          NOTE_PASSWORD: ${{ secrets.NOTE_PASSWORD }}
+          NOTE_PASSWORD: ${{ inputs.mode != 'probe' && secrets.NOTE_PASSWORD || '' }}
           GH_TOKEN: ${{ github.token }}
           MODE: ${{ inputs.mode || 'publish' }}
         run: node scripts/note.js

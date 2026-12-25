@@ -54,6 +54,10 @@ async function run() {
       timezoneId: "Asia/Tokyo",
     });
     p.setDefaultTimeout(18000);
+    if (mode === "probe") {
+      await login(p, undefined);
+      return;
+    }
     if (mode === "check") {
       ensure(await login(p, password));
       return;
@@ -107,7 +111,7 @@ function prepare(date, md, idea) {
       article.length < 6500,
   );
   ensure(
-    !/https?:|www\.|[<>]|\]\(|[\u202A-\u202E]|提供しています|ダウンロードしてください/i.test(
+    !/https?:|www\.|[<>]|\]\(|[\u202A-\u202E]|提供しています|ご用意しています|ダウンロードしてください/i.test(
       article,
     ),
   );
