@@ -22,6 +22,8 @@ const categories = {
   idea: ["暮らし", /.*/],
 };
 const plan = require("./plans");
+const allocation = require("../queue/assignments.json");
+const topics = new Map(require("../queue/issues.json").map((x) => [x.id, x]));
 function page(body, e) {
   const u = e ? "../" : "./",
     url = base + (e ? "ideas/" + e.id + ".html" : ""),
@@ -105,7 +107,7 @@ for (const f of fs
     title,
     type,
     desc,
-    cat: categories[type][0],
+    cat: topics.get(allocation[id])?.category || categories[type][0],
     href: "ideas/" + id + ".html",
   };
   const steps = plan(id, md, summary).map(esc);

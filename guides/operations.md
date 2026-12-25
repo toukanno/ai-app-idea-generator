@@ -65,4 +65,12 @@
 
 日次ジョブは公開ページと生成物が異なるときに Pages のビルドを要求し、Chrome で記入例と入力変更を確認します。再確認は node scripts/check_live.js YYYY-MM-DD で行えます。note の末尾には当日の .html#tool を指定します。2026-12-26 の既存リンクは #memo のまま維持します。Macでの代行投稿はクラウド認証停止中のみ実行し、公開先の動作やリンクが確認できないときは投稿を保留します。
 
-特定の日に事前制作した企画がある場合は editions/YYYY-MM-DD.json と本文の editions/YYYY-MM-DD.md を優先します。このファイルも公開リポジトリに含まれます。日付が一致した分に限り、同じ重複検査・検算・編集検査を経て、末尾に実際のリンクを追加します。指定のない日はモデルで新規設計します。preview では翌日指定の事前制作分も対象になるため、成功時はモデルの応答と区別してください。
+## 1,000件の課題の進め方
+
+queue/issues.json の ID を固定し、最初は P0174、その後は20分野を巡回します。queue/assignments.json の日付はサイト記事の日付です。note-history の history/YYYY-MM-DD.json は実際に投稿する日本時間の日付です。同じ記事を翌日扱う場合もリンクの日付は変えません。
+
+- node scripts/queue.js は公開履歴を取得して当日の状態と次の課題を表示します。generate は未作成、publish はサイト記事の投稿待ち、hold は投稿結果の確認待ち、posted は本日投稿済み、wait は開始前、done は全件完了です。
+- editions/Pxxxx.json の最上位の issueId と summary の課題文を台帳に合わせ、editions/Pxxxx.md に本文を保存します。公開リポジトリのため原稿は公開前から読めます。事前制作がない場合は同じ課題を生成モデルに渡します。
+- 手動の preview は翌日分を履歴に基づいて試作し、保存・配信しません。特定の原稿だけを試す場合は使い捨ての作業コピーで node scripts/queue.js trial Pxxxx、npm run check、node scripts/check_draft.js を実行します。trial の生成物はコミットしません。
+- Mac は note の送信直前に node scripts/receipt.js reserve 投稿年月日 課題ID 公開予定URL を実行します。公開画面からツールへのリンクと動作を確認した後にだけ同じ引数で confirm を実行します。pending を自動削除・再送しません。確認後の published、issueId、articleDate、link、linkVerified、本人の公開URLが一致すると進みます。失敗した日をまとめて投稿しません。
+- 事前制作する場合は node scripts/queue.js の prepare に従います。先の4件までで、未割当・未準備の最初の1件です。1,000件が完了したら次の課題を生成しません。

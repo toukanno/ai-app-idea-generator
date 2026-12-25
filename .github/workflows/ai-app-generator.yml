@@ -36,11 +36,12 @@ jobs:
         run: node --test scripts/quality.test.js
 
       - name: Generate app idea
+        id: queue
         env:
           PREVIEW_ONLY: ${{ inputs.preview && 'yes' || 'no' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
-        run: node scripts/generate_idea.js
+        run: node scripts/queue.js generate
 
       - name: Build site
         run: npm run check
@@ -48,11 +49,11 @@ jobs:
       - name: Verify the draft and its exact tool link
         run: node scripts/check_draft.js
       - name: Commit and push
-        if: ${{ !inputs.preview }}
+        if: ${{ !inputs.preview && steps.queue.outputs.active == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add ideas/ docs/ tools/
+          git add ideas/ docs/ tools/ queue/assignments.json
           if [ -d note ]; then git add note/; fi
           if git diff --cached --quiet; then
             echo "変更なし、スキップ"
@@ -63,11 +64,11 @@ jobs:
           fi
 
       - name: Publish and verify today's interactive page
-        if: ${{ !inputs.preview }}
+        if: ${{ !inputs.preview && steps.queue.outputs.active == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          day=$(TZ=Asia/Tokyo date +%F)
+          day="${{ steps.queue.outputs.date }}"
           test -f "note/$day.md"
           test -f "docs/ideas/$day.html"
           url=$(tail -1 "note/$day.md")

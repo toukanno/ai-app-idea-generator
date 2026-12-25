@@ -150,18 +150,39 @@ function updateNoteIndex(date, title) {
 }
 
 async function run() {
-  const date = new Date(
-    Date.now() + (process.env.PREVIEW_ONLY === "yes" ? 86400000 : 0),
-  ).toLocaleDateString("sv-SE", {
-    timeZone: "Asia/Tokyo",
-  });
+  const date =
+    process.env.QUEUE_DATE ||
+    new Date(
+      Date.now() + (process.env.PREVIEW_ONLY === "yes" ? 86400000 : 0),
+    ).toLocaleDateString("sv-SE", {
+      timeZone: "Asia/Tokyo",
+    });
 
   if (fs.existsSync(`ideas/${date}.md`) && fs.existsSync(`note/${date}.md`)) {
     t.readTool(date, "tools");
     console.log("本日の記事は作成済みです");
     return;
   }
-  const scheduled = "editions/" + date;
+  const issue = require("./queue").rows.find(
+    (r) => r.id === process.env.QUEUE_ID,
+  );
+  if (!issue)
+    throw Error("node scripts/queue.js generate から実行してください");
+  const focus =
+    "対象課題はこの1件に限定。" +
+    JSON.stringify(issue) +
+    "。他の題材は禁止。入力・処理・結果を課題に特化し、toolの案を実装する。JSONの最上位にissueIdとして課題IDを記入し、summaryには問題文「" +
+    issue.problem +
+    "」をそのまま入れる。";
+  const scheduled = "editions/" + issue.id;
+  function parseAssigned(raw) {
+    const input = JSON.parse(raw);
+    if (input.issueId !== issue.id || !input.summary?.includes(issue.problem))
+      throw Error("指定されたissueIdとsummaryの問題文を確認");
+    return t.parse(raw);
+  }
+  if (fs.existsSync(scheduled + ".json") !== fs.existsSync(scheduled + ".md"))
+    throw Error("事前制作ファイルが不揃いです");
   if (!key && !fs.existsSync(scheduled + ".json"))
     throw Error("OPENROUTER_API_KEY missing");
   const articleFile = `ideas/${date}.md`;
@@ -188,11 +209,13 @@ async function run() {
             "\n既出の案とは異なるテーマを選ぶこと。既出：" +
             avoid +
             "\n" +
-            instruction,
+            instruction +
+            "\n" +
+            focus,
           "ideas",
           (text) => {
             try {
-              pair = t.parse(text);
+              pair = parseAssigned(text);
               if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
                 throw Error("記事の形式、内容または既出案との重複を確認");
               return true;
@@ -203,7 +226,7 @@ async function run() {
         );
     if (!raw) process.exit(1);
     if (!pair) {
-      pair = t.parse(raw);
+      pair = parseAssigned(raw);
       if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
         throw Error("Invalid scheduled idea");
     }
@@ -218,7 +241,7 @@ async function run() {
   }
 
   // 2. note 用の記事生成（レート制限回避のため少し待つ）
-  console.log("\n15秒待機（レート制限回避）...");
+  console.log("対象", issue.id, issue.problem);
   if (!fs.existsSync(scheduled + ".md")) await sleep(15000);
   console.log("=== note 用記事を生成 ===");
   const spec = t.readTool(date, "tools");
@@ -236,6 +259,11 @@ async function run() {
     ? fs.readFileSync(scheduled + ".md", "utf8")
     : await generateWithRetry(
         notePrompt(ideaContent) +
+          "\n対象読者と課題 " +
+          issue.context +
+          "「" +
+          issue.problem +
+          "」。本文で具体的な解決手順と限界を書く。" +
           "\n開発前のAIアプリと、記事付属の無料の手動ツールを区別する。本文に「" +
           spec.title +
           "」の名称を正確に含め、記入例の条件を1つ変えると判断がどう変わるかを説明する。2例の比較結果は次の表記を本文にそのまま含める。「" +

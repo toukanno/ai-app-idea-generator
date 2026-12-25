@@ -9,6 +9,13 @@ const id = fs
   .slice(0, 10);
 const read = (dir) => fs.readFileSync(dir + "/" + id + ".md", "utf8");
 const spec = readTool(id);
+if (id >= "2026-12-27") {
+  const assigned = require("../queue/assignments.json")[id];
+  const issue = require("./queue").rows.find((r) => r.id === assigned);
+  if (!issue || !read("ideas").includes(issue.problem))
+    throw Error("Wrong queue item");
+  console.log("Issue", assigned, issue.problem);
+}
 const draft = prepare(id, read("note"), read("ideas"));
 if (!draft.html.includes('href="' + draft.link + '"'))
   throw Error("Missing tool link");

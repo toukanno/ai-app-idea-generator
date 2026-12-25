@@ -271,14 +271,20 @@ async function publish(p, password) {
     console.log("Already published", result.url);
     return;
   }
-  stage = "check today’s source and deployed page";
-  const read = (dir) => fs.readFileSync(dir + "/" + day + ".md", "utf8");
-  const item = prepare(day, read("note"), read("ideas"));
+  const task = require("./queue").plan(day);
+  if (["done", "posted", "wait"].includes(task.state)) return;
+  ensure(task.state === "publish");
+  const source = task.articleDate;
+  const meta = { articleDate: source, issueId: task.issue.id, link: task.link };
+  stage = "check source and deployed page";
+  const read = (dir) => fs.readFileSync(dir + "/" + source + ".md", "utf8");
+  const item = prepare(source, read("note"), read("ideas"));
+  ensure(item.link === task.link && read("ideas").includes(task.issue.problem));
   const site = await fetch(item.link);
-  ensure(site.ok && deployed(await site.text(), day));
+  ensure(site.ok && deployed(await site.text(), source));
   const preview = await p.context().browser().newPage();
   try {
-    await require("./verify_tool")(preview, day, item.link);
+    await require("./verify_tool")(preview, source, item.link);
   } finally {
     await preview.close();
   }
@@ -306,9 +312,20 @@ async function publish(p, password) {
     throw err;
   }
   await change("ready", lock.content.sha);
-  const { sha, url } = await post(p, item, record);
+  const { sha, url } = await post(p, item, (data) =>
+    record({ ...data, ...meta }),
+  );
   stage = "publication receipt";
-  await record({ status: "published", url, title: item.title }, sha);
+  await record(
+    {
+      status: "published",
+      url,
+      title: item.title,
+      ...meta,
+      linkVerified: true,
+    },
+    sha,
+  );
   console.log("Published", url);
 }
 module.exports = { prepare, post, authFailure, deployed };

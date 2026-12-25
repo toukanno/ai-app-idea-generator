@@ -60,3 +60,7 @@ GitHub Pages は main の docs/ を公開します。記事や生成処理を変
 [ツール一覧](https://toukanno.github.io/ai-app-idea-generator/index.html#lab) の「すべて見る」から、公開中の各記事に対応するツールを開けます。履歴は保存を選んだブラウザにだけ残り、別端末とは同期されません。「つづきメモ」は下書きも自動保存します。端末のデータを消す前に必要な結果をテキスト保存してください。
 
 既存記事の専用ツールは [入力定義](scripts/archive.js) と [計算処理](docs/archive.js)、解説は [使い方と判断例](scripts/readers.js) にあります。[履歴と書き出し](docs/studio.js) は日次生成分を含む全ツールに共通です。
+
+## 1,000件の課題から毎日1件
+
+[課題一覧](queue/issues.json) と [記事への割当](queue/assignments.json) は別々に管理します。2026年12月27日から20分野を巡回します。投稿できなかった場合はその課題から再開します。公開先のリンク確認まで終えたら翌日に次へ進みます。[手順と障害対応](guides/operations.md) を参照してください。

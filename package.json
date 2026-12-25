@@ -11,7 +11,7 @@
     "build": "node scripts/build_site.js",
     "test": "node --test scripts/*.test.js",
     "check": "npm run build && npm test",
-    "generate": "node scripts/generate_idea.js"
+    "generate": "node scripts/queue.js generate"
   },
   "description": "A Japanese AI app idea library with searchable briefs, MVP plans and daily publishing.",
   "homepage": "https://toukanno.github.io/ai-app-idea-generator/",
