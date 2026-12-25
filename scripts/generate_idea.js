@@ -2,7 +2,7 @@ const axios = require("axios");
 const fs = require("fs");
 
 const key = process.env.OPENROUTER_API_KEY;
-const models = (process.env.MODEL || "meta-llama/llama-3.3-70b-instruct:free")
+const models = (process.env.MODEL || "openrouter/free")
   .split(",")
   .map((s) => s.trim());
 
@@ -10,7 +10,19 @@ const SITE_URL = "https://toukanno.github.io/ai-app-idea-generator";
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 10000;
 
-const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提案してください。タイトルと概要と機能をMarkdown形式で出力してください。`;
+const { publishable } = require('./quality');
+const IDEA_PROMPT = `日本語で新しいAIアプリのアイデアを1つ提案してください。具体的な日常の悩みを解決する、独自性のある案にしてください。以下のMarkdownのみを出力。コードフェンス不要。
+# 短いアプリ名のみ
+## 概要
+誰の何をどう解決するか、自然な日本語で90字以内。
+## 主な機能
+- **機能名**: 使い方の具体例（この形式で3〜5項目）
+## 想定ユーザー
+具体的な利用者像
+## 収益化のアイデア
+料金と価値の仮説
+## 最初の検証
+小規模な実験の手順と成功の指標`;
 
 const NOTE_PROMPT = `あなたは日本語のブログライターです。以下のAIアプリ案をもとに、noteに投稿するブログ記事を書いてください。
 
@@ -82,8 +94,9 @@ async function generateWithRetry(prompt, label) {
       console.log(`[${label}] モデル: ${model} 試行 ${attempt}/${MAX_RETRIES}`);
       try {
         content = await callApi(model, prompt);
-        if (content) return content;
-        console.error(`[${label}] content が空。リトライ...`);
+        if (content && publishable(content.trim())) return content.trim();
+        content = null;
+        console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
       } catch (err) {
         lastError = err;
         if (err.response) {
@@ -161,6 +174,10 @@ async function run() {
   const date = new Date().toISOString().slice(0, 10);
   const pageUrl = `${SITE_URL}/ideas/${date}.html`;
 
+  if (fs.existsSync(`ideas/${date}.md`)) {
+    console.log("本日の記事は作成済みです");
+    return;
+  }
   // 1. ideas 用の記事生成
   console.log("=== ideas 用記事を生成 ===");
   const ideaContent = await generateWithRetry(IDEA_PROMPT, "ideas");
