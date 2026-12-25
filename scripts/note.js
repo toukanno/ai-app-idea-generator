@@ -246,7 +246,30 @@ async function publish(p, password) {
   const item = prepare(day, read("note"), read("ideas"));
   const site = await fetch(item.link);
   ensure(site.ok && (await site.text()).includes("<article>"));
-  ensure(await login(p, password));
+  // Fail closed across runs. Never loop on a login challenge.
+  stage = "authentication paused; review the last cloud login";
+  const authPath = "/contents/history/auth.json";
+  const state = await github(authPath + "?ref=" + branch);
+  ensure(
+    !state ||
+      JSON.parse(Buffer.from(state.content, "base64").toString()).status ===
+        "ready",
+  );
+  const change = async (status, sha) =>
+    github(authPath, "PUT", {
+      branch,
+      sha,
+      message: "note authentication " + status,
+      content: Buffer.from(JSON.stringify({ status, day })).toString("base64"),
+    });
+  const lock = await change("checking", state?.sha);
+  try {
+    ensure(await login(p, password));
+  } catch (err) {
+    await change("paused", lock.content.sha);
+    throw err;
+  }
+  await change("ready", lock.content.sha);
   const { sha, url } = await post(p, item, record);
   stage = "publication receipt";
   await record({ status: "published", url, title: item.title }, sha);

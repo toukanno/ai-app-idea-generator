@@ -145,8 +145,10 @@ note への公開は .github/workflows/note.yml で管理します。通常の�
 
 1. GitHub Actions の Secret に NOTE_PASSWORD を登録します。連携先のSNSのパスワードは使わないでください。ワークフロー変更権限を持つ人を信頼できることを確認してください。
 2. Publish daily idea to note を check で実行し、本人確認の成功を確認します。probe はパスワードを使わずフォームまで確認します。
-3. 他の投稿スケジュールを停止してからリポジトリ変数 NOTE_ENABLED を true にすると、毎日11時15分と18時15分に当日分の無料記事を確認します。停止するには変数を削除します。
+3. 他の投稿処理も同じ日付の予約記録を使うことを確認してからリポジトリ変数 NOTE_ENABLED を true にすると、毎日11時15分と18時15分に当日分の無料記事を確認します。停止するには変数を削除します。
 4. note-history ブランチの history/YYYY-MM-DD.json に送信直前の pending と公開確認後の published を記録します。pending の場合は再送せず、note 側の公開状況を確認してください。記録には公開予定URLとタイトルが含まれます。
+
+認証の直前に history/auth.json を checking にして、成功時は ready、失敗時は paused にします。ready 以外では次の定期実行で再ログインしません。復旧時は原因を解消してから check で本人確認し、成功後に note-history ブランチの history/auth.json の status を ready に変更します。
 
 ### note 用記事の特徴
 
