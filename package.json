@@ -14,7 +14,7 @@
     "generate": "node scripts/queue.js generate"
   },
   "description": "A Japanese AI app idea library with searchable briefs, MVP plans and daily publishing.",
-  "homepage": "https://toukanno.github.io/ai-app-idea-generator/",
+  "homepage": "https://ideas.toukanno.com/",
   "repository": "github:toukanno/ai-app-idea-generator",
   "private": true
 }

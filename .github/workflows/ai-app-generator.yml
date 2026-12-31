@@ -1,0 +1,83 @@
+name: Daily AI App Idea Generator
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 毎日 UTC 0:00（JST 9:00）
+    - cron: "15 5 * * *" # JST 14:15 朝に失敗した日だけ再試行
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: "翌日分を試作し、公開・保存せずテストする"
+        type: boolean
+        default: false
+
+concurrency: daily-idea-generation
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Test article validation
+        run: node --test scripts/quality.test.js
+
+      - name: Generate app idea
+        id: queue
+        env:
+          PREVIEW_ONLY: ${{ inputs.preview && 'yes' || 'no' }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
+        run: node scripts/queue.js generate
+
+      - name: Build site
+        run: npm run check
+
+      - name: Verify the draft and its exact tool link
+        run: node scripts/check_draft.js
+      - name: Commit and push
+        if: ${{ !inputs.preview && steps.queue.outputs.active == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ideas/ docs/ tools/ queue/assignments.json
+          if [ -d note ]; then git add note/; fi
+          if git diff --cached --quiet; then
+            echo "変更なし、スキップ"
+          else
+            DATE=$(date -u +%Y-%m-%d)
+            git commit -m "idea: ${DATE} のアプリ案を追加"
+            git push
+          fi
+
+      - name: Publish and verify today's interactive page
+        if: ${{ !inputs.preview && steps.queue.outputs.active == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          day="${{ steps.queue.outputs.date }}"
+          test -f "note/$day.md"
+          test -f "docs/ideas/$day.html"
+          url=$(tail -1 "note/$day.md")
+          [[ "$url" == "https://ideas.toukanno.com/ideas/$day.html#tool" || "$url" == "https://ideas.toukanno.com/ideas/$day.html#memo" ]]
+          if ! curl -fsS "$url" -o "$RUNNER_TEMP/live.html" || ! cmp -s "$RUNNER_TEMP/live.html" "docs/ideas/$day.html"; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
+          for attempt in {1..12}; do
+            if node scripts/check_live.js "$day"; then exit 0; fi
+            sleep 20
+          done
+          exit 1

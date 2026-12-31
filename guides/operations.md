@@ -6,7 +6,7 @@
 
 | 時刻 | 処理 | 結果の確認 |
 | --- | --- | --- |
-| 09:00 / 14:15 | サイト記事とnote原稿の生成。既存の記事があるときは不足分のみ再試行 | [生成履歴](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml) |
+| 09:00 / 14:15 | サイト記事を1日1件追加（note原稿も同時に作成）。14:15は朝に失敗した日の再試行で、その日の記事があれば追加しない | [生成履歴](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml) |
 | 11:15 / 18:15 | 有効化されている場合、当日の記事をnoteに無料公開 | [投稿履歴](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/note.yml) |
 | main 更新時・プルリクエスト時 | 記事検査、ブラウザテスト、XML検査、生成物の差分検査 | [テスト結果](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/verify.yml) |
 
@@ -31,6 +31,12 @@
 ```
 
 見出しは1つ、機能は3項目以上必要です。HTMLや外部リンクを含む原稿は除外します。生成時には過去のタイトルや概要と一致する案も除きます。掲載対象外の原稿は一覧、RSS、サイトマップに含めず、元のURLに掲載終了を表示します。
+
+## 毎日の追加を止める、減らす
+
+サイトへの追加はnoteの状態に関係なく進みます。止めるときは [生成履歴](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml) の右上の「…」から Disable workflow を選びます。公開済みのページは残り、Enable workflow で続きから再開します。週1回に減らす場合は [workflow](../.github/workflows/ai-app-generator.yml) の cron の末尾を `* * 1`（月曜）に変えます。
+
+使うのは無料モデルだけです。MODEL に無料以外を書くと生成を始めずに止まります。文字化け、日本語以外の混入、原稿の検査、ツールの検算、ブラウザテストのどれかに通らない日は、何も公開しません。「似た既存サービス」は人が確認して scripts/similar.json に書いた記事だけに表示します。
 
 ## 生成が止まった場合
 
@@ -69,8 +75,8 @@
 
 queue/issues.json の ID を固定し、最初は P0174、その後は20分野を巡回します。queue/assignments.json の日付はサイト記事の日付です。note-history の history/YYYY-MM-DD.json は実際に投稿する日本時間の日付です。同じ記事を翌日扱う場合もリンクの日付は変えません。
 
-- node scripts/queue.js は公開履歴を取得して当日の状態と次の課題を表示します。generate は未作成、publish はサイト記事の投稿待ち、hold は投稿結果の確認待ち、posted は本日投稿済み、wait は開始前、done は全件完了です。
+- node scripts/queue.js はnoteの状態と次に投稿する記事を表示します。site の中がサイト側の状態で、generate は当日分が未作成、ready は作成済みです。note側の generate は投稿できる記事がまだない状態、publish はサイト記事の投稿待ち、hold は投稿結果の確認待ち、posted は本日投稿済み、wait は開始前、done は全件完了です。
 - editions/Pxxxx.json の最上位の issueId と summary の課題文を台帳に合わせ、editions/Pxxxx.md に本文を保存します。公開リポジトリのため原稿は公開前から読めます。事前制作がない場合は同じ課題を生成モデルに渡します。
 - 手動の preview は翌日分を履歴に基づいて試作し、保存・配信しません。特定の原稿だけを試す場合は使い捨ての作業コピーで node scripts/queue.js trial Pxxxx、npm run check、node scripts/check_draft.js を実行します。trial の生成物はコミットしません。
 - Mac は note の送信直前に node scripts/receipt.js reserve 投稿年月日 課題ID 公開予定URL を実行します。公開画面からツールへのリンクと動作を確認した後にだけ同じ引数で confirm を実行します。pending を自動削除・再送しません。確認後の published、issueId、articleDate、link、linkVerified、本人の公開URLが一致すると進みます。失敗した日をまとめて投稿しません。
-- 事前制作する場合は node scripts/queue.js の prepare に従います。先の4件までで、未割当・未準備の最初の1件です。1,000件が完了したら次の課題を生成しません。
+- 事前制作する場合は node scripts/queue.js の prepare に従います。サイトの次から4件までで、未割当・未準備の最初の1件です。1,000件が完了したら次の課題を生成しません。

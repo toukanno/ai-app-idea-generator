@@ -222,6 +222,7 @@ if (cards.length) {
   addEventListener("pageshow", recent);
   $("#backup").hidden = !saved;
   $("#backup-save").onclick = exportData;
+  $("#backup-move").onclick = moveData;
   $("#backup input").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -253,7 +254,16 @@ function recent() {
   $("#recent").hidden = !links.length || saved || !!search.value.trim();
 }
 function exportData() {
-  const data = { app: "ai-app-ideas", version: 1, saved: [], records: {} };
+  const data = {
+    app: "ai-app-ideas",
+    version: 1,
+    saved: [],
+    records: {},
+    memo: null,
+  };
+  try {
+    data.memo = JSON.parse(read("tsuzuki-memo-v1"));
+  } catch {}
   for (const key of Object.keys(localStorage)) {
     const id = key.match(/^(?:idea|studio-records)-(\d{4}-\d\d-\d\d)$/)?.[1];
     if (!id) continue;
@@ -272,6 +282,27 @@ function exportData() {
     "ai-app-ideas-" + new Date().toLocaleDateString("sv-SE") + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// The site moved here from toukanno.github.io. Browsers keep data per address, so a
+// page that is still there reads the old data and hands it over once, on request.
+function moveData() {
+  const from = "https://toukanno.github.io";
+  const page = open(from + "/ai-app-ideas-move.html");
+  if (!page) {
+    show("別のタブを開けませんでした。ポップアップを許可してください");
+    return;
+  }
+  addEventListener("message", function take(e) {
+    if (e.origin !== from || e.source !== page) return;
+    removeEventListener("message", take);
+    try {
+      const n = importData(e.data);
+      show(n ? n + "件を引き継ぎました" : "引き継ぐデータはありませんでした");
+      refresh();
+    } catch {
+      show("前のアドレスのデータを読み取れませんでした");
+    }
+  });
 }
 // Adds to what is here and never replaces it. Returns the number of new items.
 function importData(data) {
@@ -306,6 +337,21 @@ function importData(data) {
     if (fresh.length && write(key, JSON.stringify([...here, ...fresh])))
       added += fresh.length;
   }
+  const memo = "tsuzuki-memo-v1",
+    { memo: draft } = data;
+  let empty = true;
+  try {
+    empty = !JSON.parse(read(memo))?.some((v) => v.trim());
+  } catch {}
+  if (
+    empty &&
+    Array.isArray(draft) &&
+    draft.length === 3 &&
+    draft.every(text) &&
+    draft.some((v) => v.trim()) &&
+    write(memo, JSON.stringify(draft))
+  )
+    added++;
   return added;
 }
 if ($("article")) {
@@ -375,4 +421,15 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       document.documentElement.dataset.offline = "ready";
     } catch {}
   });
+}
+if (
+  location.protocol === "http:" &&
+  location.hostname === "ideas.toukanno.com"
+) {
+  // Move to https only when it answers, so the page never points at a dead address.
+  const secure = location.href.replace("http:", "https:");
+  fetch(new URL("/feed.xml", secure), { mode: "no-cors" }).then(
+    () => location.replace(secure),
+    () => {},
+  );
 }

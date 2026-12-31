@@ -1,0 +1,36 @@
+name: Publish daily idea to note
+on:
+  schedule:
+    - cron: '15 2,9 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        default: check
+        options: [check, probe, publish]
+        description: Check login only or publish today's article
+permissions:
+  contents: write
+concurrency:
+  group: note-publication
+  cancel-in-progress: false
+jobs:
+  note:
+    if: github.ref == 'refs/heads/main' && (inputs.mode == 'check' || inputs.mode == 'probe' || vars.NOTE_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node --test scripts/note.test.js scripts/quality.test.js
+      - name: Verify note account or publish
+        env:
+          NOTE_PASSWORD: ${{ inputs.mode != 'probe' && secrets.NOTE_PASSWORD || '' }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'publish' }}
+        run: node scripts/note.js

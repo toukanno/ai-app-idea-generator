@@ -1,24 +1,18 @@
-name: Site audit (throwaway)
+name: Site checks
 on:
+  pull_request:
   push:
-    branches: [claude/site-audit]
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
+# Only superseded PR runs are cancelled. Main, tags, manual jobs remain independent.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  probe:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - run: |
-          dig +short ideas.toukanno.com CNAME | sed 's/^/LIVE cname /'; dig +short ideas.toukanno.com | sed 's/^/LIVE a /'
-          for i in $(seq 1 40); do
-            a=$(curl -sI -m 8 http://ideas.toukanno.com/ | head -1 | tr -d '\r'); b=$(curl -sI -m 8 https://ideas.toukanno.com/ 2>&1 | head -1 | tr -d '\r'); o=$(curl -sI -m 8 'https://toukanno.github.io/ai-app-idea-generator/ideas/2026-03-16.html' | grep -iE '^(HTTP|location)' | tr -d '\r' | tr '\n' ' ')
-            echo "LIVE $(date -u +%T) http=$a https=$b old=$o"; [ -n "$b" ] && [ -n "$a" ] && break; sleep 12
-          done
-          echo | openssl s_client -connect ideas.toukanno.com:443 -servername ideas.toukanno.com 2>/dev/null | openssl x509 -noout -subject -issuer -dates | sed 's/^/LIVE /'
-  audit:
-    if: false
-    needs: probe
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -29,17 +23,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - run: BASE=$(cat qa/base) node qa/audit.js
-  offline:
-    needs: probe
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-      - run: npm ci --ignore-scripts
-      - run: node qa/live.js
+      - run: npm run check
+      - name: Verify XML and committed site
+        run: |
+          python3 -c 'import xml.etree.ElementTree as ET; ET.parse("docs/sitemap.xml"); ET.parse("docs/feed.xml")'
+          git status --short -- docs
+          test -z "$(git status --porcelain -- docs)"
