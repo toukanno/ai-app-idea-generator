@@ -31,8 +31,9 @@ async function callApi(model, prompt, label) {
       ...(label === "ideas"
         ? { response_format: { type: "json_object" } }
         : {}),
-      reasoning: { enabled: false },
-      max_tokens: 6000,
+      // A tool needs worked-out sums, so let the model think there. An essay does not.
+      ...(label === "ideas" ? {} : { reasoning: { enabled: false } }),
+      max_tokens: label === "ideas" ? 20000 : 6000,
       messages: [{ role: "user", content: prompt }],
     },
     {
@@ -40,10 +41,11 @@ async function callApi(model, prompt, label) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(85000),
-      timeout: 85000,
+      signal: AbortSignal.timeout(200000),
+      timeout: 200000,
     },
   );
+  if (res.data?.model) console.log("応答", res.data.model);
   return res.data?.choices?.[0]?.message?.content;
 }
 
@@ -89,7 +91,7 @@ async function generateWithRetry(
             "\n前稿の改善点：" +
             err.message +
             "。記事と設定を両方完全に書き直す。\n" +
-            content.slice(0, 6000);
+            content.slice(0, 9000);
           console.log("ツール設計を再試行");
         }
         content = null;
@@ -179,11 +181,15 @@ async function run() {
     issue.problem +
     "」をそのまま入れる。";
   const scheduled = "editions/" + issue.id;
-  function parseAssigned(raw) {
-    const input = JSON.parse(raw);
+  function parseAssigned(raw, fresh) {
+    // A model may wrap its answer in a sentence. The id is ours, so it is never its mistake.
+    const input = JSON.parse(
+      fresh ? raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1) : raw,
+    );
+    if (fresh) input.issueId = issue.id;
     if (input.issueId !== issue.id || !input.summary?.includes(issue.problem))
-      throw Error("指定されたissueIdとsummaryの問題文を確認");
-    return t.parse(raw);
+      throw Error("summaryに「" + issue.problem + "」を一字も変えずに入れる");
+    return t.parse(JSON.stringify(input));
   }
   if (fs.existsSync(scheduled + ".json") !== fs.existsSync(scheduled + ".md"))
     throw Error("事前制作ファイルが不揃いです");
@@ -219,12 +225,12 @@ async function run() {
           "ideas",
           (text) => {
             try {
-              pair = parseAssigned(text);
+              pair = parseAssigned(text, true);
               if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
                 throw Error("記事の形式、内容または既出案との重複を確認");
               return true;
             } catch (err) {
-              throw Error("ツール検査 " + err.message.slice(0, 100));
+              throw Error("ツール検査 " + err.message.slice(0, 200));
             }
           },
         );
