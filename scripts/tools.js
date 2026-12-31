@@ -140,7 +140,8 @@ function linkFor(id, spec) {
   if (!spec || !/^\d{4}-\d\d-\d\d$/.test(id))
     throw Error("Missing tool or date");
   return (
-    "https://toukanno.github.io/ai-app-idea-generator/ideas/" +
+    require("./base") +
+    "ideas/" +
     id +
     ".html#" +
     (spec.kind === "memo" ? "memo" : "tool")

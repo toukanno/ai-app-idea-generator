@@ -72,7 +72,7 @@ jobs:
           test -f "note/$day.md"
           test -f "docs/ideas/$day.html"
           url=$(tail -1 "note/$day.md")
-          [[ "$url" == "https://toukanno.github.io/ai-app-idea-generator/ideas/$day.html#tool" || "$url" == "https://toukanno.github.io/ai-app-idea-generator/ideas/$day.html#memo" ]]
+          [[ "$url" == "https://ideas.toukanno.com/ideas/$day.html#tool" || "$url" == "https://ideas.toukanno.com/ideas/$day.html#memo" ]]
           if ! curl -fsS "$url" -o "$RUNNER_TEMP/live.html" || ! cmp -s "$RUNNER_TEMP/live.html" "docs/ideas/$day.html"; then
             gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
           fi

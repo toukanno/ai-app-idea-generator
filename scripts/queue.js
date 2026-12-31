@@ -30,10 +30,7 @@ const day = (offset = 0) =>
   new Date(Date.now() + offset * 86400000).toLocaleDateString("sv-SE", {
     timeZone: "Asia/Tokyo",
   });
-const url = (date) =>
-  "https://toukanno.github.io/ai-app-idea-generator/ideas/" +
-  date +
-  ".html#tool";
+const url = (date) => require("./base") + "ideas/" + date + ".html#tool";
 function history() {
   const git = (...args) =>
     execFileSync("git", args, { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });

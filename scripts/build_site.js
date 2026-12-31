@@ -6,7 +6,7 @@ const { readTool, render } = require("./tools");
 const root = path.join(__dirname, ".."),
   docs = path.join(root, "docs"),
   ideas = path.join(root, "ideas");
-const base = "https://toukanno.github.io/ai-app-idea-generator/";
+const base = require("./base");
 const esc = (s) =>
   s
     .replaceAll("&", "&amp;")
@@ -203,7 +203,7 @@ ${require("./home")(entries, esc)}
 <section id="ideas"><div class="tools"><h2>アイデア一覧</h2><output></output><button id="random" aria-label="ランダムに読む">${i.Shuffle}<span>ランダム</span></button><button id="sort">${i.ArrowDownWideNarrow}<span>新着順</span></button><button id="view" aria-label="リスト表示に切り替え">${i.List}${i.LayoutGrid}</button></div>
 <div class="filters">${["すべて", ...cats].map((c) => `<button>${c}</button>`).join("")}</div><div class="grid">${cards}</div>
 <div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div>
-<div id="backup" hidden><h2>このブラウザのデータ</h2><p>保存したアイデアとツールの履歴を1つのファイルにまとめます。別の端末で読み込むと、そこにある分に追加されます。</p><div class="jump"><button id="backup-save">ファイルに書き出す</button><label>ファイルを読み込む<input type="file" accept="application/json,.json"></label></div></div></section>`),
+<div id="backup" hidden><h2>このブラウザのデータ</h2><p>保存したアイデアとツールの履歴を1つのファイルにまとめます。別の端末で読み込むと、そこにある分に追加されます。toukanno.github.io で使っていた分は「前のアドレスから引き継ぐ」で移せます。</p><div class="jump"><button id="backup-save">ファイルに書き出す</button><button id="backup-move">前のアドレスから引き継ぐ</button><label>ファイルを読み込む<input type="file" accept="application/json,.json"></label></div></div></section>`),
 );
 fs.writeFileSync(
   path.join(docs, "404.html"),

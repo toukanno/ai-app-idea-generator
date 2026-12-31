@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>データの引き継ぎ | AI App Ideas</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-content:center;gap:16px;padding:24px;font:16px/1.8 system-ui,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:#0d1016;background:#fff}
+h1{margin:0;font-size:26px}p{margin:0;max-width:32em;color:#59616e}a{color:#2456f5;font-weight:700}
+@media(prefers-color-scheme:dark){body{color:#eef1f6;background:#101318}p{color:#a0a9b8}a{color:#86a6ff}}
+</style>
+</head>
+<body>
+<h1>AI App Ideas のデータの引き継ぎ</h1>
+<p id="state">新しいサイトの<a href="https://ideas.toukanno.com/index.html?saved=1">保存済みのページ</a>で「前のアドレスから引き継ぐ」を押すと、ここに残っているデータを移せます。</p>
+<script>
+// Source: scripts/move.html in toukanno/ai-app-idea-generator. Only that site can receive the data.
+(() => {
+  if (!window.opener) return;
+  const parse = (key) => {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  };
+  const data = { app: "ai-app-ideas", version: 1, saved: [], records: {}, memo: parse("tsuzuki-memo-v1") };
+  for (const key of Object.keys(localStorage)) {
+    const id = key.match(/^(?:idea|studio-records)-(\d{4}-\d\d-\d\d)$/)?.[1];
+    if (!id) continue;
+    if (key.startsWith("idea-")) { if (localStorage.getItem(key) === "1") data.saved.push(id); }
+    else data.records[id] = parse(key);
+  }
+  window.opener.postMessage(data, "https://ideas.toukanno.com");
+  document.querySelector("#state").textContent = "データを新しいサイトに渡しました。このタブは閉じて大丈夫です。ここのデータは消していません。";
+  setTimeout(() => window.close(), 800);
+})();
+</script>
+</body>
+</html>
