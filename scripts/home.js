@@ -30,7 +30,8 @@ function example(tool) {
     return {
       label: tool.outputs[n][0],
       figure: a,
-      bars: pair.every((v) => v >= 0) && top ? pair.map((v) => ["", v / top]) : [],
+      bars:
+        pair.every((v) => v >= 0) && top ? pair.map((v) => ["", v / top]) : [],
     };
   }
   const values = (samples || []).slice();
@@ -48,8 +49,14 @@ function example(tool) {
   const parts = /^\d/.test(head)
     ? null
     : head.match(/^(.*?)[\s　]+([+-]?\d.*)$/);
-  return { label: parts?.[1] || "", figure: parts?.[2] || head, bars,
-    rows: rest.filter(Boolean).slice(0, 4).map((x) => Math.min(1, x.length / 20)),
+  return {
+    label: parts?.[1] || "",
+    figure: parts?.[2] || head,
+    bars,
+    rows: rest
+      .filter(Boolean)
+      .slice(0, 4)
+      .map((x) => Math.min(1, x.length / 20)),
   };
 }
 function chart(kind, bars = [], rows = []) {

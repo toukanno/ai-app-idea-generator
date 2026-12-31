@@ -185,7 +185,9 @@ kbd {
   border-radius: 5px;
   background: var(--paper);
   padding: 0 7px;
-  font: 12px/20px ui-monospace, monospace;
+  font:
+    12px/20px ui-monospace,
+    monospace;
 }
 #badge {
   min-width: 20px;
@@ -540,7 +542,8 @@ body:not(.dark) #theme svg:last-child {
 }
 .mini.rows i {
   height: 8px;
-  background: linear-gradient(currentColor, currentColor) 0 0 / calc(var(--v) * 100%) 100% no-repeat
+  background: linear-gradient(currentColor, currentColor) 0 0 /
+    calc(var(--v) * 100%) 100% no-repeat
     color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
 }
@@ -1001,15 +1004,18 @@ output {
 }
 [data-chart] div {
   display: grid;
-  grid-template-columns: minmax(48px, max-content) minmax(60px, 1fr) minmax(52px, auto);
+  grid-template-columns: minmax(48px, max-content) minmax(60px, 1fr) minmax(
+      52px,
+      auto
+    );
   align-items: center;
   gap: 12px;
 }
 [data-chart] i {
   height: 10px;
   border-radius: 5px;
-  background: linear-gradient(var(--display-accent), var(--display-accent)) 0 0 /
-    calc(var(--v) * 100%) 100% no-repeat var(--display-line);
+  background: linear-gradient(var(--display-accent), var(--display-accent)) 0
+    0 / calc(var(--v) * 100%) 100% no-repeat var(--display-line);
 }
 [data-checks]:not(:empty) {
   display: grid;

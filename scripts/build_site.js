@@ -102,7 +102,10 @@ for (const f of fs
     console.warn("掲載対象外", id);
     fs.writeFileSync(
       file,
-      notice("掲載を終了しました", "この記事は公開を取りやめました。ほかのアイデアはそのまま読めます。"),
+      notice(
+        "掲載を終了しました",
+        "この記事は公開を取りやめました。ほかのアイデアはそのまま読めます。",
+      ),
     );
     continue;
   }
@@ -156,10 +159,7 @@ for (const e of entries) {
       )
     : article(content);
   const anchor = e.tool.kind === "memo" ? "memo" : "tool";
-  const comparison =
-    e.tool.kind === "custom"
-      ? comparisonTable(e.tool)
-      : "";
+  const comparison = e.tool.kind === "custom" ? comparisonTable(e.tool) : "";
   const panel = `<aside><h2>${i.Sparkles} 試作プラン</h2><dl>${e.steps.map((v, n) => `<dt><span>0${n + 1}</span>${labels[n]}</dt><dd>${v}</dd>`).join("")}</dl>
  <button id="brief">${i.Copy} 開発プロンプトをコピー</button>
  <button id="download">${i.Download} 企画書を保存 (.md)</button></aside>`;
