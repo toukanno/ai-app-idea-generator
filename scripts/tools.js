@@ -12,6 +12,7 @@ const instructions = {
   checklist:
     "1行に1項目を入力してチェックを付けると、進み具合と残りの項目がわかります。",
 };
+const { damaged } = require("./quality");
 const program = require("./program");
 const asset = require("./asset");
 const legacyLengths = {
@@ -69,6 +70,7 @@ function validate(spec) {
   };
 }
 function parse(raw, dir = "tools") {
+  if (damaged.test(raw)) throw Error("文字化けか日本語以外の文字があります");
   if (raw.trim().startsWith("{")) {
     const { name, summary, features, target, price, experiment, tool } =
       JSON.parse(raw);

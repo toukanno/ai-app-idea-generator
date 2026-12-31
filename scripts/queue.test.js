@@ -1,7 +1,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const fs = require("node:fs");
-const { order, select, url } = require("./queue");
+const { order, select, siteTask, url } = require("./queue");
 const { parse, footer } = require("./tools");
 const { prepare } = require("./note");
 const first = "2026-12-27",
@@ -43,7 +43,40 @@ test("queue pauses on uncertainty and reuses unpublished work without skipping o
     assert.throws(() =>
       select(second, assignment, { [first]: { ...receipt, ...bad } }),
     );
-  assert.throws(() => select(second, { ...assignment, [second]: "P0001" }, {}));
+  assert.throws(() => select(second, { ...assignment, [second]: "P0051" }, {}));
+});
+test("the site adds one idea a day on its own and note catches up in order", () => {
+  const ahead = { ...assignment, [second]: "P0001", [third]: "P0051" };
+  assert.equal(siteTask("2026-12-26", {}).state, "wait");
+  const next = siteTask("2026-12-31", assignment);
+  assert.deepEqual(
+    [next.state, next.issue.id, next.articleDate, next.link],
+    ["generate", "P0001", "2026-12-31", url("2026-12-31")],
+  );
+  // The second run of the day only checks what the first one made.
+  const again = siteTask("2026-12-31", {
+    ...assignment,
+    "2026-12-31": "P0001",
+  });
+  assert.deepEqual([again.state, again.issue.id], ["ready", "P0001"]);
+  assert.throws(() => siteTask(second, { ...assignment, [second]: "P0051" }));
+  assert.throws(() => siteTask(first, ahead));
+
+  // note resumes at its oldest missing article, one a day, and never repeats one.
+  const idle = select(third, ahead, {});
+  assert.deepEqual([idle.state, idle.articleDate], ["publish", first]);
+  assert.equal(select(third, ahead, { [third]: receipt }).state, "posted");
+  const resumed = select("2026-12-30", ahead, { [third]: receipt });
+  assert.deepEqual(
+    [resumed.state, resumed.issue.id, resumed.articleDate],
+    ["publish", "P0001", second],
+  );
+  assert.throws(() =>
+    select("2026-12-31", ahead, {
+      [third]: receipt,
+      "2026-12-30": { ...receipt, url: receipt.url + "4" },
+    }),
+  );
 });
 test("all 1000 assignments are unique and stop after the last confirmed note", () => {
   const assignments = {},

@@ -73,6 +73,38 @@ function history() {
     }),
   );
 }
+// The site: one new idea a day, whatever note is doing. A missed day is not made up.
+function siteTask(today, assignments) {
+  const dates = Object.keys(assignments).sort();
+  dates.forEach((date, i) =>
+    assert.ok(
+      date >= start &&
+        date <= today &&
+        order[i] &&
+        assignments[date] === order[i].id,
+      "割当順の不一致",
+    ),
+  );
+  const count = dates.length;
+  const state =
+    today < start
+      ? "wait"
+      : assignments[today]
+        ? "ready"
+        : order[count]
+          ? "generate"
+          : "done";
+  return {
+    today,
+    state,
+    count,
+    remaining: order.length - count,
+    articleDate: today,
+    issue: state === "ready" ? order[count - 1] : order[count],
+    link: url(today),
+  };
+}
+// note: the oldest article that is not there yet, at most one a day.
 function select(today, assignments, receipts) {
   const dates = Object.keys(assignments).sort();
   const byArticle = new Map(),
@@ -120,8 +152,6 @@ function select(today, assignments, receipts) {
         assignments[date] === order[i].id,
       "割当順の不一致",
     );
-    if (i < dates.length - 1)
-      assert.ok(published.has(assignments[date]), "未完了の割当が複数あります");
   });
   const count = published.size,
     issue = order[count],
@@ -150,15 +180,13 @@ function select(today, assignments, receipts) {
   };
 }
 const file = "queue/assignments.json";
-function plan(today = day()) {
+function planSite(today = day()) {
   const assignments = JSON.parse(fs.readFileSync(file));
-  const result = select(today, assignments, history());
-  const current = new Set(Object.values(assignments));
+  const result = siteTask(today, assignments);
   result.prepare = order
     .slice(result.count, result.count + 4)
     .find(
       (r) =>
-        !current.has(r.id) &&
         !fs.existsSync("editions/" + r.id + ".json") &&
         !fs.existsSync("editions/" + r.id + ".md"),
     );
@@ -178,6 +206,14 @@ function plan(today = day()) {
     }
   }
   return result;
+}
+function plan(today = day()) {
+  const site = planSite(today);
+  return {
+    ...select(today, JSON.parse(fs.readFileSync(file)), history()),
+    prepare: site.prepare,
+    site,
+  };
 }
 function generate(task) {
   assert.equal(task.state, "generate");
@@ -207,9 +243,13 @@ function generate(task) {
 }
 if (require.main === module) {
   const cmd = process.argv[2] || "status";
-  const task = plan(
-    day(cmd === "tomorrow" || process.env.PREVIEW_ONLY === "yes" ? 1 : 0),
+  const target = day(
+    cmd === "tomorrow" || process.env.PREVIEW_ONLY === "yes" ? 1 : 0,
   );
+  // Adding an idea never reads the note history, so a stopped note cannot stop the site.
+  const task = ["generate", "trial"].includes(cmd)
+    ? planSite(target)
+    : plan(target);
   console.log(JSON.stringify(task, null, 2));
   if (task.state === "hold") throw Error("前回の投稿結果を確認してください");
   if (cmd === "generate" && task.state === "generate") generate(task);
@@ -230,8 +270,18 @@ if (require.main === module) {
       "date=" +
         task.articleDate +
         "\nactive=" +
-        ["generate", "publish"].includes(task.state) +
+        ["generate", "ready"].includes(task.state) +
         "\n",
     );
 }
-module.exports = { rows, order, select, plan, day, url, generate };
+module.exports = {
+  rows,
+  order,
+  siteTask,
+  select,
+  plan,
+  planSite,
+  day,
+  url,
+  generate,
+};

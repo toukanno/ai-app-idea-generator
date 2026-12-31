@@ -6,6 +6,10 @@ const models = (process.env.MODEL || "openrouter/free")
   .split(",")
   .map((s) => s.trim());
 
+// This runs every day without anyone watching, so a paid model must never get in.
+const paid = models.filter((m) => m !== "openrouter/free" && !/:free$/.test(m));
+if (paid.length) throw Error("無料モデル以外は使えません: " + paid.join(", "));
+
 const t = require("./tools");
 const MAX_RETRIES = 4;
 const RETRY_DELAY_MS = 10000;

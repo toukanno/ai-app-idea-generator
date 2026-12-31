@@ -3,7 +3,7 @@ name: Daily AI App Idea Generator
 on:
   schedule:
     - cron: "0 0 * * *" # 毎日 UTC 0:00（JST 9:00）
-    - cron: "15 5 * * *" # JST 14:15 未生成分のみ再試行
+    - cron: "15 5 * * *" # JST 14:15 朝に失敗した日だけ再試行
   workflow_dispatch:
     inputs:
       preview:
