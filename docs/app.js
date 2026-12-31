@@ -356,3 +356,23 @@ if ($("article")) {
   )
     $(".back").href = from.pathname + from.search + "#ideas";
 }
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  const root = new URL("./", document.currentScript?.src || location.href);
+  addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register(new URL("sw.js", root));
+      await navigator.serviceWorker.ready;
+      // The first visit loaded before the worker, so store this page now.
+      const files = performance
+        .getEntriesByType("resource")
+        .map((r) => r.name)
+        .filter((x) => x.startsWith(root.href) && !x.endsWith("sw.js"));
+      const cache = await caches.open("pages-v1");
+      await cache.addAll([
+        location.origin + location.pathname,
+        ...new Set(files),
+      ]);
+      document.documentElement.dataset.offline = "ready";
+    } catch {}
+  });
+}
