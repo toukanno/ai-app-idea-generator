@@ -67,6 +67,24 @@ function issues(text, idea) {
     bad.push("unsafe content");
   return bad;
 }
+// What each failed check asks for, in words a model can act on.
+const advice = {
+  headline:
+    "1行目は「# 」で始め、アプリ名を「」で囲んで含め、全体を16〜66字にする",
+  depth:
+    "見出しを除く本文を720〜2400字にし、最初の見出しの前に55字以上の導入を置き、30字を超える段落を6つ以上書く",
+  sections:
+    "「## 」の見出しを3〜6個にし、それぞれの本文を80字以上にする。概要、主な機能、まとめという見出しは使わない",
+  example: "「」で囲んだ具体的な入力例や出力例を2つ以上入れる",
+  "failure case": "起こりやすい間違いを1つ挙げ、どう訂正するかを書く",
+  "trade-off":
+    "2つのやり方を「比べる」と書いて、かかる「手間」や「時間」の差を説明する",
+  takeaway: "「手順」「記入例」「チェックリスト」のどれかを入れる",
+  boilerplate: "定型の問いかけや呼びかけを消す",
+  repetition: "同じ段落の繰り返しを消す",
+  "damaged text": "日本語にない漢字や文字化けを直す",
+  "unsafe content": "URL、記号の装飾、実績や提供中と読める表現を消す",
+};
 function notePrompt(idea) {
   return (
     rules +
@@ -76,4 +94,4 @@ function notePrompt(idea) {
     idea
   );
 }
-module.exports = { issues, notePrompt, unsafe };
+module.exports = { advice, issues, notePrompt, unsafe };

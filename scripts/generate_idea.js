@@ -20,7 +20,7 @@ const { publishable, titleOf, uniqueIdea } = require("./quality");
 const IDEA_PROMPT = `日本語で日常の悩みを解決する独創的なAIアプリの企画と、実際にブラウザで動く専用ツールを設計する。JSONオブジェクトを1個だけ返す。Markdownやコード囲いは不要。
 {"name":"アプリ名","summary":"具体的な課題と解決方法を90字以内で","features":["機能名と具体例1","機能名と具体例2","機能名と具体例3"],"target":"想定ユーザー","price":"料金と価値の仮説","experiment":"最初の検証手順と判定指標","tool":{専用ツールのJSON}}
 各項目は日本語の自然な文。featuresは3項目以上。toolは次の仕様で作成。`;
-const { issues, notePrompt, unsafe } = require("./editorial");
+const { advice, issues, notePrompt, unsafe } = require("./editorial");
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -76,7 +76,9 @@ async function generateWithRetry(
         if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
           const draft = cleanNoteContent(content);
-          const problems = issues(draft, promptSource);
+          const problems = issues(draft, promptSource).map(
+            (name) => advice[name] || name,
+          );
           const [head, ...rest] = draft.split("\n");
           const banned = (rest.join("\n").match(unsafe) ||
             head.match(/[<>@*]|https?:|www\./i))?.[0];
@@ -87,9 +89,9 @@ async function generateWithRetry(
           console.log("編集チェック", problems.join(", "));
           prompt =
             originalPrompt +
-            "\n前稿の改善点（検査項目）:" +
-            problems.join(", ") +
-            "。資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
+            "\n前稿は次の点が足りない。すべて直す。\n- " +
+            problems.join("\n- ") +
+            "\n資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
             draft.slice(0, 2800);
         }
         content = null;
@@ -201,7 +203,7 @@ async function run() {
     JSON.stringify(issue) +
     "。他の題材は禁止。入力・処理・結果を課題に特化し、toolの案を実装する。JSONの最上位にissueIdとして課題IDを記入し、summaryには問題文「" +
     issue.problem +
-    "」をそのまま入れる。";
+    "」をそのまま、「〜とき、」のように続く自然な一文に組み込む。";
   const scheduled = "editions/" + issue.id;
   function parseAssigned(raw, fresh) {
     // A model may wrap its answer in a sentence. The id is ours, so it is never its mistake.
@@ -211,6 +213,10 @@ async function run() {
     if (fresh) input.issueId = issue.id;
     if (input.issueId !== issue.id || !input.summary?.includes(issue.problem))
       throw Error("summaryに「" + issue.problem + "」を一字も変えずに入れる");
+    if (fresh && /^(\s|を?解決)/.test(input.summary.split(issue.problem)[1]))
+      throw Error(
+        "summaryは「" + issue.problem + "とき、」のように自然な一文にする",
+      );
     return t.parse(JSON.stringify(input));
   }
   if (fs.existsSync(scheduled + ".json") !== fs.existsSync(scheduled + ".md"))
