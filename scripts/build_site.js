@@ -22,34 +22,40 @@ const categories = {
   idea: ["暮らし", /.*/],
 };
 const plan = require("./plans");
+const asset = require("./asset");
 const allocation = require("../queue/assignments.json");
 const topics = new Map(require("../queue/issues.json").map((x) => [x.id, x]));
-function page(body, e) {
-  const u = e ? "../" : "./",
+const themeScript =
+  '<script>try{var t=localStorage.getItem("theme");if(t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)document.body.classList.add("dark")}catch(e){}</script>';
+function page(body, e, special) {
+  const u = special ? base : e ? "../" : "./",
     url = base + (e ? "ideas/" + e.id + ".html" : ""),
-    title = e
-      ? e.title + " | AI App Ideas"
-      : "AI App Ideas | すぐに使える無料ツールとアプリ企画集",
+    title = special
+      ? special + " | AI App Ideas"
+      : e
+        ? e.title + " | AI App Ideas"
+        : "AI App Ideas | すぐに使える無料ツールとアプリ企画集",
     desc =
       e?.desc ||
       "登録不要のミニツールをブラウザで試せます。AIが提案するアプリの企画を探して、試作プランや開発用プロンプトも保存できます。";
+  const meta = special
+    ? '<meta name="robots" content="noindex">'
+    : `<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="${e ? "article" : "website"}"><meta property="og:site_name" content="AI App Ideas"><meta property="og:image" content="${base}og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${url}">`;
   return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<meta name="description" content="${desc}"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:type" content="${e ? "article" : "website"}"><meta property="og:site_name" content="AI App Ideas"><link rel="canonical" href="${url}"><link rel="icon" href="${u}art/logo.svg?v=lab1"><link rel="stylesheet" href="${u}style.css?v=program1"><script defer src="${u}app.js?v=studio1"></script><link rel="alternate" type="application/rss+xml" title="AI App Ideas" href="${u}feed.xml"></head>
-<body class="${e ? "reader" : "home"}"><header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="36" height="36" alt="" src="${u}art/logo.svg?v=lab1">AI App Ideas</a><nav><a href="${u}index.html#lab">ツール</a><a href="${u}index.html#ideas">アイデア一覧</a></nav>
+${meta}<link rel="icon" href="${u}${asset("art/logo.svg")}"><link rel="stylesheet" href="${u}${asset("style.css")}"><script defer src="${u}${asset("app.js")}"></script><link rel="alternate" type="application/rss+xml" title="AI App Ideas" href="${u}feed.xml"></head>
+<body class="${special ? "notice" : e ? "reader" : "home"}">${themeScript}<header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="30" height="30" alt="" src="${u}${asset("art/logo.svg")}">AI App Ideas</a><nav><a href="${u}index.html#lab">ツール</a><a href="${u}index.html#ideas">アイデア一覧</a></nav>
 <form action="${u}index.html" role="search">${i.Search}<input type="search" aria-label="ツール・アイデアを検索" placeholder="ツール・アイデアを検索" name="q" autocomplete="off"><kbd>/</kbd></form>
-<a class="saved" href="${u}index.html?saved=1">${i.Bookmark} 保存済み<small id="badge" hidden></small></a><button id="theme" aria-label="配色を切り替え">${i.Moon}${i.Sun}</button></div></header>
+<a class="saved" href="${u}index.html?saved=1">${i.Bookmark}<span>保存済み</span><small id="badge" hidden></small></a><button id="theme" aria-label="配色を切り替え">${i.Moon}${i.Sun}</button></div></header>
 <main class="wrap">${body}</main><footer class="wrap"><span>AIによる企画案です。実在するサービスとは限りません。</span><a href="${u}feed.xml">${i.Rss} RSS</a><a href="https://github.com/toukanno/ai-app-idea-generator">GitHub ${i.ArrowUpRight}</a></footer><div role="status" id="toast"></div></body></html>`;
 }
+const notice = (title, text) =>
+  page(
+    `<h1>${title}</h1><p>${text}</p><div class="jump"><a href="${base}index.html#lab">ツールを使う ${i.ArrowRight}</a><a href="${base}index.html#ideas">アイデア一覧を見る</a></div>`,
+    null,
+    title,
+  );
 function save(e) {
   return `<button class="save" data-id="${e.id}" aria-label="保存" aria-pressed="false">${i.Bookmark}</button>`;
-}
-function art(e, card = false) {
-  const variants = { "2026-03-15": "dish", "2026-03-12": "tomato" };
-  const icon =
-    variants[e.id] ||
-    (/感情|ストレス|メンタル/.test(e.title + e.desc) ? "heart" : null) ||
-    (card && e.type === "sleep" ? "clock" : e.type);
-  return `<img class="art" alt="" src="art/${icon}.svg">`;
 }
 function date(e) {
   return `<time datetime="${e.id}">${e.id.replaceAll("-", ".")}</time>`;
@@ -88,7 +94,7 @@ for (const f of fs
     console.warn("掲載対象外", id);
     fs.writeFileSync(
       file,
-      '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><title>掲載終了</title><p>この記事は掲載を終了しました。</p><a href="../index.html">アイデア一覧に戻る</a></html>',
+      notice("掲載を終了しました", "この記事は公開を取りやめました。ほかのアイデアはそのまま読めます。"),
     );
     continue;
   }
@@ -120,7 +126,7 @@ for (const e of entries) {
   const related = entries
     .filter((x) => x.id !== e.id)
     .sort((a, b) => Number(b.type === e.type) - Number(a.type === e.type))
-    .slice(0, 2);
+    .slice(0, 3);
   const content = e.md
     .split(/(?=^## )/m)
     .filter(
@@ -157,18 +163,25 @@ for (const e of entries) {
     e.file,
     page(
       `<div class="detail"><div class="cover"><a class="back" href="../index.html#ideas">${i.ArrowLeft} 一覧に戻る</a>
- <section class="feature ${e.type}"><div><div class="meta"><span>${e.cat}</span>${date(e)}</div><h1>${e.title}</h1><p>${e.desc}</p>
- <div class="actions"><a href="#${anchor}">ツールを使う ${i.ArrowRight}</a><a href="#guide">記事を読む</a>${save(e)}<button id="copy">${i.Link2} リンクをコピー</button></div></div>${art(e).replace('src="art', 'src="../art')}</section></div>
- ${render(e.tool, esc)}<script defer src="../studio.js"></script><div class="columns" id="guide"><article data-id="${e.id}">${comparison}${copy}${guide ? '<details class="proposal"><summary>AIアプリの企画原文を読む</summary>' + article(content) + "</details>" : ""}</article>${panel}</div>
- <section class="more"><h2>関連する企画とツール</h2><div>${related.map((x) => `<a class="${x.type}" href="${x.id}.html">${art(x).replace('src="art', 'src="../art')}<span>${x.title}</span>${i.ArrowRight}</a>`).join("")}</div></section></div>`,
+ <section class="feature ${e.type}"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h1>${e.title}</h1><p>${e.desc}</p>
+ <div class="actions"><a href="#${anchor}">ツールを使う ${i.ArrowRight}</a><a href="#guide">記事を読む</a>${save(e)}<button id="copy">${i.Link2} リンクをコピー</button></div></section></div>
+ ${render(e.tool, esc)}<script defer src="../${asset("studio.js")}"></script><div class="columns" id="guide"><article data-id="${e.id}">${comparison}${copy}${guide ? '<details class="proposal"><summary>AIアプリの企画原文を読む</summary>' + article(content) + "</details>" : ""}</article>${panel}</div>
+ <section class="more"><h2>関連する企画とツール</h2><div>${related.map((x) => `<a class="${x.type}" href="${x.id}.html"><span>${x.title}</span><small>${esc(x.tool.title)}</small>${i.ArrowRight}</a>`).join("")}</div></section></div>`,
       e,
     ),
   );
 }
+const keywords = (tool) =>
+  esc(
+    [tool.title, tool.help, ...(tool.labels || []), ...(tool.samples || [])]
+      .filter(Boolean)
+      .join(" ")
+      .replace(/\s+/g, " "),
+  );
 const cards = entries
   .map(
     (e) =>
-      `<div class="card ${e.type}" data-id="${e.id}" data-cat="${e.cat}" data-text="${esc(e.tool?.title || "")} ${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="banner">${art(e, true)}</div><div class="info"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3>${e.tool ? "<strong>ツール付き</strong>" : ""}<p>${e.desc}</p></div></a>${save(e)}</div>`,
+      `<div class="card ${e.type}" data-id="${e.id}" data-cat="${e.cat}" data-text="${keywords(e.tool)} ${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3><p>${e.desc}</p><strong>${esc(e.tool.title)}</strong></a>${save(e)}</div>`,
   )
   .join("");
 const cats = [...new Set(entries.map((e) => e.cat))];
@@ -179,5 +192,12 @@ ${require("./home")(entries, esc)}
 <section id="ideas"><div class="tools"><h2>アイデア一覧</h2><output></output><button id="random" aria-label="ランダムに読む">${i.Shuffle}<span>ランダム</span></button><button id="sort">${i.ArrowDownWideNarrow}<span>新着順</span></button><button id="view" aria-label="リスト表示に切り替え">${i.List}${i.LayoutGrid}</button></div>
 <div class="filters">${["すべて", ...cats].map((c) => `<button>${c}</button>`).join("")}</div><div class="grid">${cards}</div>
 <div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div></section>`),
+);
+fs.writeFileSync(
+  path.join(docs, "404.html"),
+  notice(
+    "ページが見つかりません",
+    "アドレスが変わったか、入力に間違いがあるようです。",
+  ),
 );
 console.log(entries.length, "件を掲載");
