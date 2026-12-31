@@ -100,6 +100,25 @@ test("every archive tool works, saves, reloads, exports and deletes its own data
         require("node:fs").readFileSync(await file.path(), "utf8"),
         expected,
       );
+      await p.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+          value: { writeText: async (s) => (window.copied = s) },
+        }),
+      );
+      await p.click("[data-share]");
+      const shared = await p.evaluate(() => window.copied);
+      const other = await (await b.newContext()).newPage();
+      await other.goto(shared);
+      assert.equal(
+        await other.locator("#tool pre,#memo pre").textContent(),
+        expected,
+        "shared " + url,
+      );
+      await other.goto(url.split("#")[0] + "#tool=broken");
+      await other
+        .locator("#tool > small,#memo > small", { hasText: "読み取れません" })
+        .waitFor({ timeout: 5000 });
+      await other.context().close();
       await p.click("[data-keep]");
       await p.reload();
       await p.locator(".records > summary").click();

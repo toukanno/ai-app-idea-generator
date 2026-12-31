@@ -7,7 +7,7 @@
   const actions = document.createElement("div");
   actions.className = "studio-actions";
   actions.innerHTML =
-    "<button data-keep>履歴に保存</button><button data-export>テキスト保存</button>";
+    "<button data-keep>履歴に保存</button><button data-export>テキスト保存</button><button data-share>入力つきリンクをコピー</button>";
   $(".tool-result").append(actions);
   const panel = document.createElement("details");
   panel.className = "records";
@@ -119,6 +119,68 @@
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
+  // The input travels in the part of the address that browsers do not send to servers.
+  const pack = (v) =>
+    btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v))))
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replace(/=+$/, "");
+  const unpack = (s) =>
+    JSON.parse(
+      new TextDecoder().decode(
+        Uint8Array.from(
+          atob(s.replaceAll("-", "+").replaceAll("_", "/")),
+          (c) => c.charCodeAt(0),
+        ),
+      ),
+    );
+  $("[data-share]").onclick = async () => {
+    if (!valid()) return;
+    const { values, checked = [] } = root.capture();
+    const link =
+      location.href.split("#")[0] +
+      "#" +
+      root.id +
+      "=" +
+      pack(checked.length ? [values, checked] : [values]);
+    if (link.length > 6000) {
+      status.textContent =
+        "入力が長くてリンクに入りません。テキスト保存を使ってください。";
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      status.textContent =
+        "コピーしました。リンクを開いた人には、この入力が見えます。";
+    } catch {
+      window.prompt("入力つきリンクをコピー", link);
+    }
+  };
+  function openShared() {
+    const data = location.hash.match(/^#(?:tool|memo)=([\w-]+)$/)?.[1];
+    if (!data) return;
+    history.replaceState(null, "", "#" + root.id);
+    try {
+      const [values, checked = []] = unpack(data);
+      const texts = (v) =>
+        Array.isArray(v) &&
+        v.every((x) => typeof x === "string" && x.length <= 3000);
+      if (
+        !texts(values) ||
+        !texts(checked) ||
+        values.length !== root.capture().values.length
+      )
+        throw Error();
+      root.loadRecord({ values, checked });
+      status.textContent = "リンクに入っていた入力を表示しています。";
+    } catch {
+      status.textContent =
+        "リンクの入力を読み取れませんでした。途中で切れていないか確認してください。";
+    }
+    root.scrollIntoView({ block: "start" });
+  }
+  addEventListener("hashchange", openShared);
+  openShared();
   query.oninput = render;
   window.addEventListener("storage", (e) => {
     if (e.key === key) render();
