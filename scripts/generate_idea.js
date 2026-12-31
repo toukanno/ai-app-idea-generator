@@ -11,14 +11,16 @@ const paid = models.filter((m) => m !== "openrouter/free" && !/:free$/.test(m));
 if (paid.length) throw Error("無料モデル以外は使えません: " + paid.join(", "));
 
 const t = require("./tools");
-const MAX_RETRIES = 4;
+const MAX_RETRIES = 5;
+// Free models can be slow. Stop in time for the site checks that follow.
+const giveUp = Date.now() + 28 * 60000;
 const RETRY_DELAY_MS = 10000;
 
 const { publishable, titleOf, uniqueIdea } = require("./quality");
 const IDEA_PROMPT = `日本語で日常の悩みを解決する独創的なAIアプリの企画と、実際にブラウザで動く専用ツールを設計する。JSONオブジェクトを1個だけ返す。Markdownやコード囲いは不要。
 {"name":"アプリ名","summary":"具体的な課題と解決方法を90字以内で","features":["機能名と具体例1","機能名と具体例2","機能名と具体例3"],"target":"想定ユーザー","price":"料金と価値の仮説","experiment":"最初の検証手順と判定指標","tool":{専用ツールのJSON}}
 各項目は日本語の自然な文。featuresは3項目以上。toolは次の仕様で作成。`;
-const { issues, notePrompt } = require("./editorial");
+const { advice, issues, notePrompt, unsafe } = require("./editorial");
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -31,8 +33,9 @@ async function callApi(model, prompt, label) {
       ...(label === "ideas"
         ? { response_format: { type: "json_object" } }
         : {}),
-      reasoning: { enabled: false },
-      max_tokens: 6000,
+      // A tool needs worked-out sums, so let the model think there. An essay does not.
+      ...(label === "ideas" ? {} : { reasoning: { enabled: false } }),
+      max_tokens: label === "ideas" ? 20000 : 6000,
       messages: [{ role: "user", content: prompt }],
     },
     {
@@ -40,10 +43,11 @@ async function callApi(model, prompt, label) {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(85000),
-      timeout: 85000,
+      signal: AbortSignal.timeout(200000),
+      timeout: 200000,
     },
   );
+  if (res.data?.model) console.log("応答", res.data.model);
   return res.data?.choices?.[0]?.message?.content;
 }
 
@@ -52,12 +56,18 @@ async function generateWithRetry(
   label,
   accept = () => true,
   promptSource = "",
+  required = [],
 ) {
   let content = null;
+  let repairs = 0;
   const originalPrompt = prompt;
 
   for (const model of models) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      if (Date.now() > giveUp) {
+        console.error(`[${label}] 時間切れ。今日は公開しません`);
+        return null;
+      }
       console.log(`[${label}] モデル: ${model} 試行 ${attempt}/${MAX_RETRIES}`);
       try {
         content = (await callApi(model, prompt, label))
@@ -66,15 +76,24 @@ async function generateWithRetry(
           .replace(/\n```$/, "");
         if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
-          const problems = issues(cleanNoteContent(content), promptSource);
-          problems.push("ツール名と指定した両方の出力値も本文に明記");
+          const draft = cleanNoteContent(content);
+          const problems = issues(draft, promptSource).map(
+            (name) => advice[name] || name,
+          );
+          const [head, ...rest] = draft.split("\n");
+          const banned = (rest.join("\n").match(unsafe) ||
+            head.match(/[<>@*]|https?:|www\./i))?.[0];
+          if (banned) problems.push("使えない表現「" + banned + "」を消す");
+          for (const word of required)
+            if (!rest.join("\n").includes(word))
+              problems.push("本文に「" + word + "」をそのまま入れる");
           console.log("編集チェック", problems.join(", "));
           prompt =
             originalPrompt +
-            "\n前稿の改善点（検査項目）:" +
-            problems.join(", ") +
-            "。資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
-            content.slice(0, 2800);
+            "\n前稿は次の点が足りない。すべて直す。\n- " +
+            problems.join("\n- ") +
+            "\n資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
+            draft.slice(0, 2800);
         }
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
@@ -84,12 +103,15 @@ async function generateWithRetry(
           content &&
           err.message.startsWith("ツール検査")
         ) {
-          prompt =
-            originalPrompt +
-            "\n前稿の改善点：" +
-            err.message +
-            "。記事と設定を両方完全に書き直す。\n" +
-            content.slice(0, 6000);
+          // Two failed repairs in a row mean the design itself is off: start over.
+          repairs = repairs < 2 ? repairs + 1 : 0;
+          prompt = repairs
+            ? originalPrompt +
+              "\n前稿の改善点：" +
+              err.message +
+              "。記事と設定を両方完全に書き直す。\n" +
+              content.slice(0, 9000)
+            : originalPrompt;
           console.log("ツール設計を再試行");
         }
         content = null;
@@ -105,13 +127,16 @@ async function generateWithRetry(
             console.error("→ クレジット不足。次のモデルへ...");
             break;
           } else if (status === 429) {
-            if (attempt === MAX_RETRIES || model !== "openrouter/free") break;
-            console.error(`→ レート制限。${RETRY_DELAY_MS / 1000}秒待機...`);
-            await sleep(RETRY_DELAY_MS);
+            if (attempt >= 3) break;
+            console.error(
+              `→ レート制限。${(RETRY_DELAY_MS * attempt) / 1000}秒待機...`,
+            );
+            await sleep(RETRY_DELAY_MS * attempt);
             continue;
           }
         } else {
           console.error(`[${label}] リクエストエラー:`, err.message);
+          if (err.code === "ERR_CANCELED" && model !== "openrouter/free") break;
         }
         if (attempt < MAX_RETRIES) await sleep(RETRY_DELAY_MS);
       }
@@ -132,6 +157,11 @@ function cleanNoteContent(raw) {
   text = text.replace(/^(#{1,4}\s+.+)$/gm, "$1\n");
   // 重複する空行を2行まで
   text = text.replace(/\n{3,}/g, "\n\n");
+  // 装飾は使わない決まりなので、記号だけを外す
+  text = text
+    .replace(/^```.*$/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^#{3,4} /gm, "## ");
   // AI が末尾に付けがちな --- を除去（footer で付け直す）
   text = text.replace(/\n---[\s\S]*$/m, "").trim();
   return text;
@@ -177,13 +207,21 @@ async function run() {
     JSON.stringify(issue) +
     "。他の題材は禁止。入力・処理・結果を課題に特化し、toolの案を実装する。JSONの最上位にissueIdとして課題IDを記入し、summaryには問題文「" +
     issue.problem +
-    "」をそのまま入れる。";
+    "」をそのまま、「〜とき、」のように続く自然な一文に組み込む。";
   const scheduled = "editions/" + issue.id;
-  function parseAssigned(raw) {
-    const input = JSON.parse(raw);
+  function parseAssigned(raw, fresh) {
+    // A model may wrap its answer in a sentence. The id is ours, so it is never its mistake.
+    const input = JSON.parse(
+      fresh ? raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1) : raw,
+    );
+    if (fresh) input.issueId = issue.id;
     if (input.issueId !== issue.id || !input.summary?.includes(issue.problem))
-      throw Error("指定されたissueIdとsummaryの問題文を確認");
-    return t.parse(raw);
+      throw Error("summaryに「" + issue.problem + "」を一字も変えずに入れる");
+    if (fresh && /^(\s|を?解決)/.test(input.summary.split(issue.problem)[1]))
+      throw Error(
+        "summaryは「" + issue.problem + "とき、」のように自然な一文にする",
+      );
+    return t.parse(JSON.stringify(input));
   }
   if (fs.existsSync(scheduled + ".json") !== fs.existsSync(scheduled + ".md"))
     throw Error("事前制作ファイルが不揃いです");
@@ -219,12 +257,12 @@ async function run() {
           "ideas",
           (text) => {
             try {
-              pair = parseAssigned(text);
+              pair = parseAssigned(text, true);
               if (!publishable(pair.idea) || !uniqueIdea(pair.idea, previous))
                 throw Error("記事の形式、内容または既出案との重複を確認");
               return true;
             } catch (err) {
-              throw Error("ツール検査 " + err.message.slice(0, 100));
+              throw Error("ツール検査 " + err.message.slice(0, 200));
             }
           },
         );
@@ -293,6 +331,7 @@ async function run() {
               )) &&
           issues(cleanNoteContent(text), ideaContent).length === 0,
         ideaContent,
+        [spec.title, ...(spec.test?.slice(1) || [])],
       );
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);

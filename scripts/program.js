@@ -119,11 +119,21 @@ function validate(spec) {
     "ツール名と使い方を確認",
   );
   requireValid(
-    JSON.stringify(spec).length <= 9000 &&
-      [labels, controls, bounds, samples, alternate, outputs, test].every(
-        Array.isArray,
-      ),
-    "設定の配列を確認",
+    JSON.stringify(spec).length <= 9000,
+    "ツール設定が長すぎる。式を短くする",
+  );
+  const missing = Object.entries({
+    labels,
+    controls,
+    bounds,
+    samples,
+    alternate,
+    outputs,
+    test,
+  }).filter(([, v]) => !Array.isArray(v));
+  requireValid(
+    !missing.length,
+    "toolの中の次の項目を配列にする: " + missing.map(([k]) => k).join(", "),
   );
   const n = labels.length;
   requireValid(
@@ -229,7 +239,15 @@ function validate(spec) {
     const out = run({ ...cooked, outputs: [outputs[index]] }, values).text;
     requireValid(
       out === outputs[index][0] + "　" + expected,
-      "検算が不一致。番号・単位・計算を再確認",
+      "検算が不一致。例" +
+        (expected === first ? 1 : 2) +
+        "の「" +
+        outputs[index][0] +
+        "」はtestで「" +
+        expected +
+        "」、式の結果は「" +
+        out.slice(outputs[index][0].length + 1, 80) +
+        "」。手計算し直し、間違っている方を直す",
     );
     run(cooked, values);
   }

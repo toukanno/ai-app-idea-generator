@@ -64,7 +64,11 @@
         (op === "cat"
           ? args.length >= 2 && args.length <= 12
           : Object.hasOwn(arity, op) && args.length === arity[op]),
-      "未対応の演算または引数の数",
+      "未対応の演算または引数の数: " +
+        String(op).slice(0, 20) +
+        " 引数" +
+        args.length +
+        "個",
     );
     return [
       op,
