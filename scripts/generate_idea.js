@@ -59,6 +59,7 @@ async function generateWithRetry(
   required = [],
 ) {
   let content = null;
+  let repairs = 0;
   const originalPrompt = prompt;
 
   for (const model of models) {
@@ -102,12 +103,15 @@ async function generateWithRetry(
           content &&
           err.message.startsWith("ツール検査")
         ) {
-          prompt =
-            originalPrompt +
-            "\n前稿の改善点：" +
-            err.message +
-            "。記事と設定を両方完全に書き直す。\n" +
-            content.slice(0, 9000);
+          // Two failed repairs in a row mean the design itself is off: start over.
+          repairs = repairs < 2 ? repairs + 1 : 0;
+          prompt = repairs
+            ? originalPrompt +
+              "\n前稿の改善点：" +
+              err.message +
+              "。記事と設定を両方完全に書き直す。\n" +
+              content.slice(0, 9000)
+            : originalPrompt;
           console.log("ツール設計を再試行");
         }
         content = null;
