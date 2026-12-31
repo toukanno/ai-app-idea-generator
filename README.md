@@ -47,6 +47,7 @@ npm run build
 | 詳細ページや試作プランを調整する | [ページ生成](scripts/build_site.js) と [試作プラン](scripts/plans.js) |
 | 検索・保存・配色を変える | [JavaScript](docs/app.js) と [CSS](docs/style.css) |
 | 新着を別のサービスで読む | [RSS](docs/feed.xml) と [サイトマップ](docs/sitemap.xml) |
+| 似た既存サービスを書く | [調べた結果](scripts/similar.json) に日付ごとに追加。公式の説明を確認したものだけ |
 | 配信状況を調べる | [GitHub Actions](https://github.com/toukanno/ai-app-idea-generator/actions) と [運用ガイド](guides/operations.md) |
 
 GitHub Pages は main の docs/ を公開します。記事や生成処理を変更したら、再生成したファイルもコミットしてください。アイコンには [Lucide](docs/lucide-license.txt) を使っています。

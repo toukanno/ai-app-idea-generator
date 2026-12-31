@@ -1190,6 +1190,12 @@ article h2 {
 article h2:first-child {
   margin-top: 0;
 }
+article p a {
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 article ul {
   margin: 0;
   padding-left: 1.3em;
