@@ -80,6 +80,14 @@ function article(md) {
   }
   return html + (list ? "</ul>" : "");
 }
+function comparisonTable(spec) {
+  const { labels, samples, alternate } = spec;
+  const { run } = require("../docs/program");
+  const cells = (name, a, b) =>
+    `<tr${a === b ? "" : ' class="changed"'}><th scope="row">${esc(name)}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+  const [first, second] = [samples, alternate].map((v) => run(spec, v).rows);
+  return `<h2>記入例を比べる</h2><table><thead><tr><td></td><th scope="col">例1</th><th scope="col">例2</th></tr></thead><tbody>${labels.map((x, n) => cells(x, samples[n], alternate[n])).join("")}</tbody><tbody>${first.map((r, n) => cells(r[0], String(r[1]), String(second[n][1]))).join("")}</tbody></table>`;
+}
 fs.mkdirSync(path.join(docs, "ideas"), { recursive: true });
 let entries = [];
 for (const f of fs
@@ -150,11 +158,7 @@ for (const e of entries) {
   const anchor = e.tool.kind === "memo" ? "memo" : "tool";
   const comparison =
     e.tool.kind === "custom"
-      ? "<h2>記入例を比べる</h2><p>" +
-        esc(
-          require("./program").describe(e.tool).split("\n").slice(3).join("\n"),
-        ).replaceAll("\n", "<br>") +
-        "</p>"
+      ? comparisonTable(e.tool)
       : "";
   const panel = `<aside><h2>${i.Sparkles} 試作プラン</h2><dl>${e.steps.map((v, n) => `<dt><span>0${n + 1}</span>${labels[n]}</dt><dd>${v}</dd>`).join("")}</dl>
  <button id="brief">${i.Copy} 開発プロンプトをコピー</button>
@@ -181,7 +185,7 @@ const keywords = (tool) =>
 const cards = entries
   .map(
     (e) =>
-      `<div class="card ${e.type}" data-id="${e.id}" data-cat="${e.cat}" data-text="${keywords(e.tool)} ${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3><p>${e.desc}</p><strong>${esc(e.tool.title)}</strong></a>${save(e)}</div>`,
+      `<div class="card ${e.type}" data-id="${e.id}" data-cat="${e.cat}" data-text="${keywords(e.tool)} ${esc(e.md.replace(/\s+/g, " "))} ${e.steps.join(" ")}"><a href="${e.href}"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h3>${e.title}</h3><p>${e.desc}</p><strong><small>ツール</small>${esc(e.tool.title)}</strong></a>${save(e)}</div>`,
   )
   .join("");
 const cats = [...new Set(entries.map((e) => e.cat))];
