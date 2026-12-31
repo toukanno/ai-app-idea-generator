@@ -1,0 +1,62 @@
+{
+  "2026-03-11": [
+    "Habitify",
+    "https://apps.apple.com/us/app/-/id1111447047",
+    "「コーヒーのあとに10ページ読む」のように行動と結びつけた通知、連続記録、AIによる記録の分析がある習慣アプリ。"
+  ],
+  "2026-03-12": [
+    "Samsung Food",
+    "https://news.samsung.com/us/upgraded-samsung-food-raises-bar-for-food-experiences-ifa-2024/",
+    "スマートフォンの写真から食材を認識し、手元の食材と期限に合わせた献立を作る。写真の認識は有料プランの機能。"
+  ],
+  "2026-03-13": [
+    "LAPRAS",
+    "https://codezine.jp/news/detail/17636",
+    "公開情報からエンジニアのポートフォリオを自動で作り、企業からスカウトを受けられる。GitHubの活動も評価に入る（2023年の記事による）。"
+  ],
+  "2026-03-14": [
+    "Miro",
+    "https://miro.com/ai/brainstorming/",
+    "ボードに書き出したアイデアをAIが分類し、手元の資料をもとに別の切り口を提案する。"
+  ],
+  "2026-03-15": [
+    "Paprika",
+    "https://apps.apple.com/us/app/-/id1303222868",
+    "ウェブのレシピを保存し、人数に合わせた分量の調整と買い物リストに対応するレシピ管理アプリ。"
+  ],
+  "2026-03-16": [
+    "SuperCook",
+    "https://apps.apple.com/us/app/id1477747816",
+    "家にある食材で作れるレシピを探せる。あと1つ食材を足せば作れるレシピにも絞り込める。"
+  ],
+  "2026-03-17": [
+    "Anki",
+    "https://docs.ankiweb.net/ja/faqs/what-spaced-repetition-algorithm",
+    "復習の履歴から思い出せる確率を見積もり、カードごとに次の復習時期を決める（FSRS）。"
+  ],
+  "2026-03-19": [
+    "Seek by iNaturalist",
+    "https://apps.apple.com/JP/app/id1353224144",
+    "カメラを向けると、画像認識で身近な植物や動物の名前を判定する。観察するとバッジがもらえる。"
+  ],
+  "2026-03-24": [
+    "Sleep Cycle",
+    "https://apps.apple.com/JP/app/id320606217",
+    "いびきなどの音や寝返りの振動から眠りの段階を分析し、睡眠のパターンを記録する。"
+  ],
+  "2026-12-25": [
+    "muute",
+    "https://apps.apple.com/jp/app/1512361252",
+    "書いた日記から思考と感情をAIが分析し、毎週と毎月のレポートを返すジャーナリングアプリ。"
+  ],
+  "2026-12-26": [
+    "Context Keeper",
+    "https://chromewebstore.google.com/detail/ogkipgobhhemdhknbpfajgkagdaccmeb",
+    "中断した作業のタブ、メモ、次の一手をまとめて保存し、あとで再開できるChrome拡張。"
+  ],
+  "2026-12-27": [
+    "Adobe Express",
+    "https://www.adobe.com/au/express/feature/image/resize",
+    "SNS向けに用意された比率を選んで、画像の切り抜きとサイズ変更ができる。"
+  ]
+}

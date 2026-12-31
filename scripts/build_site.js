@@ -22,6 +22,8 @@ const categories = {
   idea: ["暮らし", /.*/],
 };
 const plan = require("./plans");
+// Checked by hand on 2026-12-31. A new idea shows nothing here until someone has looked.
+const similar = require("./similar.json");
 const asset = require("./asset");
 const allocation = require("../queue/assignments.json");
 const topics = new Map(require("../queue/issues.json").map((x) => [x.id, x]));
@@ -79,6 +81,11 @@ function article(md) {
       : "<p>" + line + "</p>";
   }
   return html + (list ? "</ul>" : "");
+}
+function rival(id) {
+  if (!similar[id]) return "";
+  const [name, url, text] = similar[id].map(esc);
+  return `<h2>似た既存サービス</h2><p><a href="${url}" rel="noopener">${name}</a>　${text}</p><p>似た機能はすでに使えます。誰のどの場面で違いを出すかを決めてから作り始めてください。（2026年12月31日に調べた内容です）</p>`;
 }
 function comparisonTable(spec) {
   const { labels, samples, alternate } = spec;
@@ -169,7 +176,7 @@ for (const e of entries) {
       `<div class="detail"><div class="cover"><a class="back" href="../index.html#ideas">${i.ArrowLeft} 一覧に戻る</a>
  <section class="feature ${e.type}"><div class="meta"><span>${e.cat}</span>${date(e)}</div><h1>${e.title}</h1><p>${e.desc}</p>
  <div class="actions"><a href="#${anchor}">ツールを使う ${i.ArrowRight}</a><a href="#guide">記事を読む</a>${save(e)}<button id="copy">${i.Link2} リンクをコピー</button></div></section></div>
- ${render(e.tool, esc)}<script defer src="../${asset("studio.js")}"></script><div class="columns" id="guide"><article data-id="${e.id}">${comparison}${copy}${guide ? '<details class="proposal"><summary>AIアプリの企画原文を読む</summary>' + article(content) + "</details>" : ""}</article>${panel}</div>
+ ${render(e.tool, esc)}<script defer src="../${asset("studio.js")}"></script><div class="columns" id="guide"><article data-id="${e.id}">${comparison}${copy}${guide ? '<details class="proposal"><summary>AIアプリの企画原文を読む</summary>' + article(content) + "</details>" : ""}${rival(e.id)}</article>${panel}</div>
  <section class="more"><h2>関連する企画とツール</h2><div>${related.map((x) => `<a class="${x.type}" href="${x.id}.html"><span>${x.title}</span><small>${esc(x.tool.title)}</small>${i.ArrowRight}</a>`).join("")}</div></section></div>`,
       e,
     ),
