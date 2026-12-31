@@ -16,7 +16,10 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - run: sudo apt-get install -y -qq fonts-noto-cjk
+      - run: sudo apt-get install -y -qq fonts-noto-cjk fonts-noto-cjk-extra
+      - run: |
+          mkdir -p ~/.config/fontconfig
+          echo '<?xml version="1.0"?><fontconfig><match target="pattern"><edit name="family" mode="prepend" binding="strong"><string>Noto Sans CJK JP</string></edit></match></fontconfig>' > ~/.config/fontconfig/fonts.conf
       - run: node qa/shots.js
   test:
     runs-on: ubuntu-latest

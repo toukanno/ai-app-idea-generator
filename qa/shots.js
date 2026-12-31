@@ -26,6 +26,7 @@ const emit = (name, buf) => {
       const p = await c.newPage();
       p.on("pageerror", (e) => console.log("PAGEERROR", id, e.message));
       if (s.extra === "list") await p.addInitScript(() => localStorage.setItem("idea-view", "list"));
+      if (s.name === "notfound") await p.route(LIVE + "**", (r) => r.fulfill({ path: "docs/" + new URL(r.request().url()).pathname.replace("/ai-app-idea-generator/", "") }));
       await p.goto(s.base + s.path);
       const demo = p.locator("[data-demo],[data-example]").first();
       if (await demo.count()) await demo.click();
@@ -37,5 +38,6 @@ const emit = (name, buf) => {
       await c.close();
     }
   }));
+  { const p = await b.newPage({ viewport: { width: 1200, height: 630 } }); await p.goto(pathToFileURL(process.cwd() + "/qa/og.html").href); emit("og.png", await p.screenshot({ type: "png" })); }
   await b.close();
 })();
