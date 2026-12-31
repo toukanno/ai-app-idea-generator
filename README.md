@@ -64,4 +64,4 @@ GitHub Pages は main の docs/ を https://ideas.toukanno.com で公開しま�
 
 ## 1,000件の課題から毎日1件
 
-[課題一覧](queue/issues.json) と [記事への割当](queue/assignments.json) は別々に管理します。2026年12月27日から20分野を巡回します。投稿できなかった場合はその課題から再開します。公開先のリンク確認まで終えたら翌日に次へ進みます。[手順と障害対応](guides/operations.md) を参照してください。
+[課題一覧](queue/issues.json) と [記事への割当](queue/assignments.json) は別々に管理します。2026年12月27日から20分野を巡回します。サイトにはnoteの投稿を待たずに1日1件ずつ追加します。noteは未投稿の古い記事から1日1件ずつ進みます。[手順と障害対応](guides/operations.md) を参照してください。

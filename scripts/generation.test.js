@@ -57,3 +57,21 @@ test("a thin draft is revised before saving and same-day generation is idempoten
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+test("a paid model or damaged text stops the run before anything is saved", () => {
+  const run = spawnSync(process.execPath, ["scripts/generate_idea.js"], {
+    env: { OPENROUTER_API_KEY: "x", MODEL: "openrouter/free,vendor/model" },
+    encoding: "utf8",
+  });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /無料モデル以外は使えません: vendor\/model/);
+  const { parse } = require("./tools");
+  const { issues } = require("./editorial");
+  const raw = fs.readFileSync("editions/P0001.json", "utf8");
+  const essay = fs.readFileSync("editions/P0001.md", "utf8");
+  const { idea } = parse(raw, "__no_history__");
+  assert.deepEqual(issues(essay.trim(), idea), []);
+  for (const bad of ["\uFFFD", "设定", "时间", "확인", "ã\u0081\u0082"]) {
+    assert.throws(() => parse(raw.replace("更新欄に", bad), "__no_history__"));
+    assert.ok(issues(essay + bad, idea).includes("damaged text"), bad);
+  }
+});

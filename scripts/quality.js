@@ -1,6 +1,10 @@
 // Only accept the subset of Markdown rendered by the site and note exporter.
+// Damaged characters, other scripts, and simplified Chinese that a model slipped into Japanese.
+const damaged =
+  /[\uFFFD\p{Script=Hangul}\p{Script=Cyrillic}\p{Script=Thai}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Devanagari}\u89C1-\u89D1\u8BA0-\u8C36\u7E9F-\u7F35\u8D1D-\u8D63\u8F66-\u8F9A\u9485-\u9576\u95E8-\u961B\u9875-\u98A7\u9963-\u9995\u9A6C-\u9AA7\u9C7C-\u9CE4\u9E1F-\u9E73们这时对开还进发动应实两单]|[ÃÂã][\u0080-\u00BF]/u;
 function publishable(text) {
-  if (typeof text !== "string" || text.length > 10000) return false;
+  if (typeof text !== "string" || text.length > 10000 || damaged.test(text))
+    return false;
   const features = text
     .split(/^#{2,3} (?:主な)?機能[ \t]*$/m)[1]
     ?.split(/^#{1,3} /m)[0];
@@ -38,4 +42,4 @@ function uniqueIdea(md, previous) {
     )
   );
 }
-module.exports = { publishable, uniqueIdea, titleOf };
+module.exports = { damaged, publishable, uniqueIdea, titleOf };
