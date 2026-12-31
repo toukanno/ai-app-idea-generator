@@ -20,7 +20,7 @@ const { publishable, titleOf, uniqueIdea } = require("./quality");
 const IDEA_PROMPT = `日本語で日常の悩みを解決する独創的なAIアプリの企画と、実際にブラウザで動く専用ツールを設計する。JSONオブジェクトを1個だけ返す。Markdownやコード囲いは不要。
 {"name":"アプリ名","summary":"具体的な課題と解決方法を90字以内で","features":["機能名と具体例1","機能名と具体例2","機能名と具体例3"],"target":"想定ユーザー","price":"料金と価値の仮説","experiment":"最初の検証手順と判定指標","tool":{専用ツールのJSON}}
 各項目は日本語の自然な文。featuresは3項目以上。toolは次の仕様で作成。`;
-const { issues, notePrompt } = require("./editorial");
+const { issues, notePrompt, unsafe } = require("./editorial");
 async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -56,6 +56,7 @@ async function generateWithRetry(
   label,
   accept = () => true,
   promptSource = "",
+  required = [],
 ) {
   let content = null;
   const originalPrompt = prompt;
@@ -74,8 +75,15 @@ async function generateWithRetry(
           .replace(/\n```$/, "");
         if (content && accept(content)) return content.trim();
         if (label === "note" && content) {
-          const problems = issues(cleanNoteContent(content), promptSource);
-          problems.push("ツール名と指定した両方の出力値も本文に明記");
+          const draft = cleanNoteContent(content);
+          const problems = issues(draft, promptSource);
+          const [head, ...rest] = draft.split("\n");
+          const banned = (rest.join("\n").match(unsafe) ||
+            head.match(/[<>@*]|https?:|www\./i))?.[0];
+          if (banned) problems.push("使えない表現「" + banned + "」を消す");
+          for (const word of required)
+            if (!rest.join("\n").includes(word))
+              problems.push("本文に「" + word + "」をそのまま入れる");
           console.log("編集チェック", problems.join(", "));
           prompt =
             originalPrompt +
@@ -114,7 +122,9 @@ async function generateWithRetry(
             break;
           } else if (status === 429) {
             if (attempt >= 3) break;
-            console.error(`→ レート制限。${(RETRY_DELAY_MS * attempt) / 1000}秒待機...`);
+            console.error(
+              `→ レート制限。${(RETRY_DELAY_MS * attempt) / 1000}秒待機...`,
+            );
             await sleep(RETRY_DELAY_MS * attempt);
             continue;
           }
@@ -141,6 +151,8 @@ function cleanNoteContent(raw) {
   text = text.replace(/^(#{1,4}\s+.+)$/gm, "$1\n");
   // 重複する空行を2行まで
   text = text.replace(/\n{3,}/g, "\n\n");
+  // 装飾は使わない決まりなので、記号だけを外す
+  text = text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{3,4} /gm, "## ");
   // AI が末尾に付けがちな --- を除去（footer で付け直す）
   text = text.replace(/\n---[\s\S]*$/m, "").trim();
   return text;
@@ -306,6 +318,7 @@ async function run() {
               )) &&
           issues(cleanNoteContent(text), ideaContent).length === 0,
         ideaContent,
+        [spec.title, ...(spec.test?.slice(1) || [])],
       );
   if (noteContent) {
     const cleaned = cleanNoteContent(noteContent);
