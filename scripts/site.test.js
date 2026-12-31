@@ -204,8 +204,6 @@ test("theme follows the device until a choice is saved, and notice pages work", 
     await b.close();
   }
 });
-<<<<<<< HEAD
-=======
 test("recent tools and a merged backup move saved work to another browser", async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
@@ -286,4 +284,3 @@ test("an opened tool still works without a connection", async () => {
     await b.close();
   }
 });
->>>>>>> claude/modern-redesign

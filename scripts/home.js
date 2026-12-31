@@ -125,10 +125,6 @@ module.exports = function home(entries, esc) {
     tools.find((e) => e.tool.kind === "custom"),
     esc,
   )}</div>
-<<<<<<< HEAD
-<section id="lab"><div class="labtitle"><h2>すぐに使えるツール</h2><span>登録不要・無料。数字は記入例の結果です</span><button id="expand" hidden></button></div><div class="shelf">${tiles}</div></section>`;
-=======
 <section id="recent" hidden><h2>最近使ったツール</h2><div></div></section>
 <section id="lab"><div class="labtitle"><h2>すぐに使えるツール</h2><span>登録不要・無料。一度開いたツールは電波がなくても使えます</span><button id="expand" hidden></button></div><div class="shelf">${tiles}</div></section>`;
->>>>>>> claude/modern-redesign
 };
