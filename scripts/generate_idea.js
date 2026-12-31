@@ -11,7 +11,9 @@ const paid = models.filter((m) => m !== "openrouter/free" && !/:free$/.test(m));
 if (paid.length) throw Error("無料モデル以外は使えません: " + paid.join(", "));
 
 const t = require("./tools");
-const MAX_RETRIES = 4;
+const MAX_RETRIES = 5;
+// Free models can be slow. Stop in time for the site checks that follow.
+const giveUp = Date.now() + 28 * 60000;
 const RETRY_DELAY_MS = 10000;
 
 const { publishable, titleOf, uniqueIdea } = require("./quality");
@@ -60,6 +62,10 @@ async function generateWithRetry(
 
   for (const model of models) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      if (Date.now() > giveUp) {
+        console.error(`[${label}] 時間切れ。今日は公開しません`);
+        return null;
+      }
       console.log(`[${label}] モデル: ${model} 試行 ${attempt}/${MAX_RETRIES}`);
       try {
         content = (await callApi(model, prompt, label))
@@ -107,13 +113,14 @@ async function generateWithRetry(
             console.error("→ クレジット不足。次のモデルへ...");
             break;
           } else if (status === 429) {
-            if (attempt === MAX_RETRIES || model !== "openrouter/free") break;
-            console.error(`→ レート制限。${RETRY_DELAY_MS / 1000}秒待機...`);
-            await sleep(RETRY_DELAY_MS);
+            if (attempt >= 3) break;
+            console.error(`→ レート制限。${(RETRY_DELAY_MS * attempt) / 1000}秒待機...`);
+            await sleep(RETRY_DELAY_MS * attempt);
             continue;
           }
         } else {
           console.error(`[${label}] リクエストエラー:`, err.message);
+          if (err.code === "ERR_CANCELED" && model !== "openrouter/free") break;
         }
         if (attempt < MAX_RETRIES) await sleep(RETRY_DELAY_MS);
       }
