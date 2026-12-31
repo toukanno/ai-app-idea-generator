@@ -9,7 +9,7 @@ const OLD = "https://toukanno.github.io/ai-app-idea-generator/";
   const say = (...a) => console.log("LIVE", ...a);
   const step = async (n, f) => { try { await f(); } catch (e) { say("FAIL", n, e.message.split("\n")[0]); } };
   await step("404", async () => { const r = await p.goto(BASE + "ideas/none.html"); say("404", r.status(), await p.locator("h1").textContent(), await p.evaluate(() => getComputedStyle(document.querySelector(".jump a")).backgroundColor)); await p.click(".jump a"); await p.waitForLoadState(); say("404 link ->", p.url()); });
-  await step("old links", async () => { for (const x of ["", "ideas/2026-03-16.html#tool", "ideas/2026-12-27.html", "feed.xml", "index.html?cat=%E5%AD%A6%E7%BF%92"]) { const r = await p.goto(OLD + x); say("OLD", x || "/", r.status(), "->", p.url(), await p.title().catch(() => "")); } });
+  await step("old links", async () => { for (const x of ["", "ideas/2026-03-16.html#tool", "ideas/2026-12-27.html", "feed.xml", "index.html?cat=%E5%AD%A6%E7%BF%92"]) { const r = await p.goto(OLD + x); const first = p.url(); await p.waitForURL(/^https:\/\/ideas/, { timeout: 6000 }).catch(() => {}); await p.waitForLoadState(); say("OLD", x || "/", r.status(), first, "->", p.url(), await p.locator("[data-demo]:visible").count(), await p.title().catch(() => "")); } });
   await step("offline", async () => {
     await p.goto(BASE + "ideas/2026-03-16.html"); await p.locator("html[data-offline=ready]").waitFor();
     await c.setOffline(true); await p.reload(); await p.click("[data-demo]"); say("offline tool", (await p.locator("#tool pre").textContent()).split("\n")[0]);

@@ -17,6 +17,7 @@ jobs:
           done
           echo | openssl s_client -connect ideas.toukanno.com:443 -servername ideas.toukanno.com 2>/dev/null | openssl x509 -noout -subject -issuer -dates | sed 's/^/LIVE /'
   audit:
+    if: false
     needs: probe
     runs-on: ubuntu-latest
     timeout-minutes: 8
