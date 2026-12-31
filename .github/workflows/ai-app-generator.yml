@@ -40,7 +40,7 @@ jobs:
         env:
           PREVIEW_ONLY: ${{ inputs.preview && 'yes' || 'no' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free,prime-intellect/intellect-4:free"
+          MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free"
         run: node scripts/queue.js generate
 
       - run: for f in ideas/2027-01-01.md tools/2027-01-01.json note/2027-01-01.md; do echo "FILE $f"; cat $f; done

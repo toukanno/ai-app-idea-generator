@@ -90,7 +90,7 @@ async function generateWithRetry(
             "\n前稿の改善点（検査項目）:" +
             problems.join(", ") +
             "。資料と照らし合わせて以下の前稿を全面的に推敲し、完成稿だけを返す。\n" +
-            content.slice(0, 2800);
+            draft.slice(0, 2800);
         }
         content = null;
         console.error(`[${label}] 記事の形式または内容が不正。リトライ...`);
@@ -152,7 +152,10 @@ function cleanNoteContent(raw) {
   // 重複する空行を2行まで
   text = text.replace(/\n{3,}/g, "\n\n");
   // 装飾は使わない決まりなので、記号だけを外す
-  text = text.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#{3,4} /gm, "## ");
+  text = text
+    .replace(/^```.*$/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/^#{3,4} /gm, "## ");
   // AI が末尾に付けがちな --- を除去（footer で付け直す）
   text = text.replace(/\n---[\s\S]*$/m, "").trim();
   return text;
