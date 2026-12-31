@@ -115,11 +115,9 @@ test("every archive tool works, saves, reloads, exports and deletes its own data
         "shared " + url,
       );
       await other.goto(url.split("#")[0] + "#tool=broken");
-      await other.reload();
-      assert.match(
-        await other.locator("#tool > small,#memo > small").textContent(),
-        /読み取れません/,
-      );
+      await other
+        .locator("#tool > small,#memo > small", { hasText: "読み取れません" })
+        .waitFor({ timeout: 5000 });
       await other.context().close();
       await p.click("[data-keep]");
       await p.reload();
