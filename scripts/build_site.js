@@ -48,7 +48,7 @@ ${meta}<link rel="icon" href="${u}${asset("art/logo.svg")}"><link rel="apple-tou
 <body class="${special ? "notice" : e ? "reader" : "home"}">${themeScript}<header><div class="wrap bar"><a class="brand" href="${u}index.html"><img width="30" height="30" alt="" src="${u}${asset("art/logo.svg")}">AI App Ideas</a><nav><a href="${u}index.html#lab">ツール</a><a href="${u}index.html#ideas">アイデア一覧</a></nav>
 <form action="${u}index.html" role="search">${i.Search}<input type="search" aria-label="ツール・アイデアを検索" placeholder="ツール・アイデアを検索" name="q" autocomplete="off"><kbd>/</kbd></form>
 <a class="saved" href="${u}index.html?saved=1">${i.Bookmark}<span>保存済み</span><small id="badge" hidden></small></a><button id="theme" aria-label="配色を切り替え">${i.Moon}${i.Sun}</button></div></header>
-<main class="wrap">${body}</main><footer class="wrap"><span>AIによる企画案です。実在するサービスとは限りません。</span><a href="${u}feed.xml">${i.Rss} RSS</a><a href="https://github.com/toukanno/ai-app-idea-generator">GitHub ${i.ArrowUpRight}</a></footer><div role="status" id="toast"></div></body></html>`;
+<main class="wrap">${body}</main><footer class="wrap"><span>AIによる企画案です。実在するサービスとは限りません。一度開いたツールは電波がなくても使えます。</span><a href="${u}feed.xml">${i.Rss} RSS</a><a href="https://github.com/toukanno/ai-app-idea-generator">GitHub ${i.ArrowUpRight}</a></footer><div role="status" id="toast"></div></body></html>`;
 }
 const notice = (title, text) =>
   page(
