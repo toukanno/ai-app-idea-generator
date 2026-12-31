@@ -23,6 +23,19 @@ test("archive tools calculate specific results and reject malformed entries", ()
     run("habit", ["朝", "読書", week().slice(-3).join(",")]).text,
     /連続記録　3日/,
   );
+  assert.match(
+    run("habit", ["朝", "読書", week().slice(3, 6).join(",")]).text,
+    /昨日までの連続記録　3日/,
+  );
+  assert.match(
+    run("meal", ["たまご、ごはん、たまねぎ", "15分以内"]).text,
+    /揃う献立 1件/,
+  );
+  assert.match(
+    run("recipe", ["煮物", "2", "4", "砂糖,1/2,大さじ\n塩,少々", ""]).text,
+    /砂糖　1 大さじ\n塩　少々/,
+  );
+  assert.throws(() => run("recipe", ["煮物", "2", "4", "塩,3", ""]));
   assert.match(run("field", ["鳥", "庭", "黒い", ""]).text, /くちばし/);
   assert.match(
     run("mix", sample("mix")).text,
@@ -76,6 +89,10 @@ test("every archive tool works, saves, reloads, exports and deletes its own data
         assert.match(await result.textContent(), /5 \/ 7/);
       }
       const expected = await result.textContent();
+      if (await p.locator("#tool").count()) {
+        await p.reload();
+        assert.equal(await result.textContent(), expected, "draft " + url);
+      }
       const pending = p.waitForEvent("download");
       await p.click("[data-export]");
       const file = await pending;
@@ -83,6 +100,25 @@ test("every archive tool works, saves, reloads, exports and deletes its own data
         require("node:fs").readFileSync(await file.path(), "utf8"),
         expected,
       );
+      await p.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", {
+          value: { writeText: async (s) => (window.copied = s) },
+        }),
+      );
+      await p.click("[data-share]");
+      const shared = await p.evaluate(() => window.copied);
+      const other = await (await b.newContext()).newPage();
+      await other.goto(shared);
+      assert.equal(
+        await other.locator("#tool pre,#memo pre").textContent(),
+        expected,
+        "shared " + url,
+      );
+      await other.goto(url.split("#")[0] + "#tool=broken");
+      await other
+        .locator("#tool > small,#memo > small", { hasText: "読み取れません" })
+        .waitFor({ timeout: 5000 });
+      await other.context().close();
       await p.click("[data-keep]");
       await p.reload();
       await p.locator(".records > summary").click();

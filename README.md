@@ -47,6 +47,7 @@ npm run build
 | 詳細ページや試作プランを調整する | [ページ生成](scripts/build_site.js) と [試作プラン](scripts/plans.js) |
 | 検索・保存・配色を変える | [JavaScript](docs/app.js) と [CSS](docs/style.css) |
 | 新着を別のサービスで読む | [RSS](docs/feed.xml) と [サイトマップ](docs/sitemap.xml) |
+| 似た既存サービスを書く | [調べた結果](scripts/similar.json) に日付ごとに追加。公式の説明を確認したものだけ |
 | 配信状況を調べる | [GitHub Actions](https://github.com/toukanno/ai-app-idea-generator/actions) と [運用ガイド](guides/operations.md) |
 
 GitHub Pages は main の docs/ を公開します。記事や生成処理を変更したら、再生成したファイルもコミットしてください。アイコンには [Lucide](docs/lucide-license.txt) を使っています。
@@ -57,7 +58,7 @@ GitHub Pages は main の docs/ を公開します。記事や生成処理を変
 
 新規記事ごとに、入力欄、入力範囲、計算・文字列処理、条件分岐、出力、2つの検算例をまとめて設計します。ブラウザで両方の結果と入力変更をテストし、既出の処理との重複や検算の不一致があれば再生成します。検査に通らない日は公開を見送ります。
 
-[ツール一覧](https://toukanno.github.io/ai-app-idea-generator/index.html#lab) の「すべて見る」から、公開中の各記事に対応するツールを開けます。履歴は保存を選んだブラウザにだけ残り、別端末とは同期されません。「つづきメモ」は下書きも自動保存します。端末のデータを消す前に必要な結果をテキスト保存してください。
+[ツール一覧](https://toukanno.github.io/ai-app-idea-generator/index.html#lab) の「すべて見る」から、公開中の各記事に対応するツールを開けます。履歴は保存を選んだブラウザにだけ残り、別端末とは同期されません。「つづきメモ」は下書きも自動保存します。ほかのツールの書きかけは、タブを閉じるまで再読み込みしても残ります。端末のデータを消す前に必要な結果をテキスト保存してください。
 
 既存記事の専用ツールは [入力定義](scripts/archive.js) と [計算処理](docs/archive.js)、解説は [使い方と判断例](scripts/readers.js) にあります。[履歴と書き出し](docs/studio.js) は日次生成分を含む全ツールに共通です。
 

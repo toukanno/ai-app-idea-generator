@@ -160,14 +160,21 @@ test("tool library, combined search and direct links on narrow screens", async (
         ),
       );
     }
-    assert.ok(await p.locator(".mast img").evaluate((e) => e.naturalWidth > 0));
+    const key = p.locator(".bench .readout strong");
+    const before = await key.textContent();
+    await p.click('[data-bench="b"]');
+    assert.notEqual(await key.textContent(), before);
+    await p.click('[data-bench="a"]');
+    assert.equal(await key.textContent(), before);
     await p.click('.jump a[href="#lab"]');
     assert.match(p.url(), /#lab$/);
-    assert.equal(await p.locator(".tile:visible").count(), 3);
+    assert.equal(await p.locator(".tile:visible").count(), 6);
     if (await p.isVisible("#expand")) {
       await p.click("#expand");
-      assert.ok((await p.locator(".tile:visible").count()) > 3);
+      assert.ok((await p.locator(".tile:visible").count()) > 6);
     }
+    await p.fill("input", "卵");
+    assert.ok(await p.isVisible('.tile[data-id="2026-03-12"]'));
     await p.fill("input", "復習スケジュール");
     assert.ok(await p.isHidden(".mast"));
     assert.ok(await p.isVisible('.card[data-id="2026-03-17"]'));
@@ -175,6 +182,105 @@ test("tool library, combined search and direct links on narrow screens", async (
     await p.waitForSelector('#tool[data-ready="yes"]');
     assert.match(p.url(), /2026-03-17.html#tool$/);
   } finally {
+    await b.close();
+  }
+});
+test("theme follows the device until a choice is saved, and notice pages work", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage({ colorScheme: "dark" });
+    p.setDefaultTimeout(6000);
+    await p.goto(base + "index.html");
+    assert.equal(await p.locator("body.dark").count(), 1);
+    await p.click("#theme");
+    await p.reload();
+    assert.equal(await p.locator("body.dark").count(), 0);
+    for (const file of ["404.html", "ideas/2026-03-18.html"]) {
+      const html = fs.readFileSync("docs/" + file, "utf8");
+      assert.match(html, /noindex/);
+      assert.match(html, /index\.html#ideas/);
+    }
+  } finally {
+    await b.close();
+  }
+});
+test("recent tools and a merged backup move saved work to another browser", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(6000);
+    await p.goto(base + "ideas/2026-03-24.html");
+    await p.locator("[data-field]").first().fill("23:00 06:00");
+    await p.click("[data-keep]");
+    await p.goto(base + "index.html");
+    assert.equal(await p.locator("#recent a").count(), 1);
+    await p.locator(".card .save").nth(1).click();
+    await p.goto(base + "index.html?saved=1");
+    const wait = p.waitForEvent("download");
+    await p.click("#backup-save");
+    const file = await (await wait).path();
+    const q = await (await b.newContext()).newPage();
+    await q.goto(base + "index.html?saved=1");
+    for (const message of ["2件を追加しました", "0件を追加しました"]) {
+      await q.setInputFiles("#backup input", {
+        name: "backup.json",
+        mimeType: "application/json",
+        buffer: fs.readFileSync(file),
+      });
+      await q.locator("#toast", { hasText: message }).waitFor();
+    }
+    assert.equal(await q.locator(".card:visible").count(), 1);
+    await q.setInputFiles("#backup input", {
+      name: "x.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"saved":1}'),
+    });
+    await q.locator("#toast", { hasText: "読み込めません" }).waitFor();
+    await q.goto(base + "ideas/2026-03-24.html");
+    await q.locator(".records > summary").click();
+    assert.match(await q.locator("[data-list]").textContent(), /7時間0分/);
+  } finally {
+    await b.close();
+  }
+});
+test("an opened tool still works without a connection", async () => {
+  const types = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webmanifest": "application/manifest+json",
+  };
+  const server = require("node:http")
+    .createServer((req, res) => {
+      const file = path.join("docs", new URL(req.url, "http://x").pathname);
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { "content-type": types[path.extname(file)] || "" });
+      res.end(fs.readFileSync(file));
+    })
+    .listen(0);
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const site = "http://localhost:" + server.address().port + "/";
+    const c = await b.newContext();
+    const p = await c.newPage();
+    p.setDefaultTimeout(8000);
+    await p.goto(site + "ideas/2026-03-16.html");
+    await p.locator("html[data-offline=ready]").waitFor();
+    await c.setOffline(true);
+    server.close();
+    server.closeAllConnections();
+    await p.reload();
+    await p.click("[data-demo]");
+    assert.match(await p.locator("#tool pre").textContent(), /残り 2件/);
+    await p.goto(site + "index.html?saved=1");
+    assert.equal(await p.locator(".tools h2").textContent(), "保存済み");
+  } finally {
+    server.close();
     await b.close();
   }
 });

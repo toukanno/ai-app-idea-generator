@@ -22,7 +22,7 @@ function write(key, value) {
     return false;
   }
 }
-document.body.classList.toggle("dark", read("theme") === "dark");
+// The page sets .dark before first paint from the saved choice or the device setting.
 $("#theme").onclick = () =>
   write("theme", document.body.classList.toggle("dark") ? "dark" : "light");
 const search = $("input"),
@@ -80,7 +80,15 @@ if ($("#copy"))
       prompt("リンクをコピー", location.href);
     }
   };
+for (const b of all("[data-bench]"))
+  b.onclick = () => {
+    for (const x of all("[data-bench]"))
+      x.setAttribute("aria-pressed", x === b);
+    for (const v of all(".bench [data-a]"))
+      v.textContent = v.dataset[b.dataset.bench];
+  };
 const tiles = all(".tile"),
+  shown = 6,
   cards = all(".card"),
   filters = all(".filters button");
 let expanded = false,
@@ -107,13 +115,15 @@ function render() {
   const q = search.value.trim(),
     words = normalize(q).split(/\s+/);
   $(".mast").hidden = !!q || saved;
+  recent();
   let matches = 0;
   for (const tile of tiles) {
-    const hit = words.every((w) => normalize(tile.textContent).includes(w));
-    tile.hidden = !hit || (++matches > 3 && !expanded && !q);
+    const text = normalize(tile.textContent + " " + tile.dataset.text);
+    const hit = words.every((w) => text.includes(w));
+    tile.hidden = !hit || (++matches > shown && !expanded && !q);
   }
   $("#lab").hidden = saved || !matches;
-  $("#expand").hidden = matches <= 3 || !!q;
+  $("#expand").hidden = matches <= shown || !!q;
   $("#expand").textContent = expanded
     ? "閉じる"
     : "すべて見る（" + matches + "）";
@@ -208,13 +218,106 @@ if (cards.length) {
   };
   sort();
   render();
+  recent();
+  addEventListener("pageshow", recent);
+  $("#backup").hidden = !saved;
+  $("#backup-save").onclick = exportData;
+  $("#backup input").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 5e6) throw Error();
+      show(importData(JSON.parse(await file.text())) + "件を追加しました");
+      refresh();
+    } catch {
+      show("このファイルは読み込めませんでした");
+    }
+    e.target.value = "";
+  };
+}
+function recent() {
+  let ids = [];
+  try {
+    ids = JSON.parse(read("recent-tools")) || [];
+  } catch {}
+  const links = (Array.isArray(ids) ? ids : [])
+    .map((id) => tiles.find((t) => t.dataset.id === id))
+    .filter(Boolean)
+    .map((tile) => {
+      const a = document.createElement("a");
+      a.href = tile.href;
+      a.textContent = tile.querySelector("h3").textContent;
+      return a;
+    });
+  $("#recent div").replaceChildren(...links);
+  $("#recent").hidden = !links.length || saved || !!search.value.trim();
+}
+function exportData() {
+  const data = { app: "ai-app-ideas", version: 1, saved: [], records: {} };
+  for (const key of Object.keys(localStorage)) {
+    const id = key.match(/^(?:idea|studio-records)-(\d{4}-\d\d-\d\d)$/)?.[1];
+    if (!id) continue;
+    if (key.startsWith("idea-")) {
+      if (read(key) === "1") data.saved.push(id);
+    } else
+      try {
+        data.records[id] = JSON.parse(read(key));
+      } catch {}
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+  );
+  a.download =
+    "ai-app-ideas-" + new Date().toLocaleDateString("sv-SE") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Adds to what is here and never replaces it. Returns the number of new items.
+function importData(data) {
+  const day = /^\d{4}-\d\d-\d\d$/,
+    text = (v) => typeof v === "string" && v.length <= 20000;
+  if (data?.app !== "ai-app-ideas" || !Array.isArray(data.saved)) throw Error();
+  let added = 0;
+  for (const id of data.saved)
+    if (day.test(id) && !marked(id) && write("idea-" + id, "1")) added++;
+  for (const [id, items] of Object.entries(data.records || {})) {
+    if (!day.test(id) || !Array.isArray(items)) continue;
+    const key = "studio-records-" + id,
+      here = JSON.parse(read(key) || "[]"),
+      known = new Set(here.map((r) => r.id));
+    const fresh = items
+      .filter(
+        (r) =>
+          [r?.id, r?.text, r?.date].every(text) &&
+          Array.isArray(r.values) &&
+          r.values.every(text) &&
+          !known.has(r.id),
+      )
+      .map(({ id, text, date, values, checked }) => ({
+        id,
+        text,
+        date,
+        values,
+        checked: Array.isArray(checked)
+          ? checked.filter((x) => typeof x === "string")
+          : [],
+      }));
+    if (fresh.length && write(key, JSON.stringify([...here, ...fresh])))
+      added += fresh.length;
+  }
+  return added;
 }
 if ($("article")) {
   const title = $("h1").textContent;
-  const sections = all("article h2, article p, article li").map((el) => {
-    const prefix = { H2: "## ", LI: "- ", P: "" }[el.tagName];
-    return prefix + el.textContent;
-  });
+  const sections = all("article h2, article p, article li, article tr").map(
+    (el) => {
+      if (el.tagName === "TR")
+        return [...el.cells].map((c) => c.textContent).join(" | ");
+      const prefix = { H2: "## ", LI: "- ", P: "" }[el.tagName];
+      return prefix + el.textContent;
+    },
+  );
   const plan = all("aside dd").map(
     (dd, n) =>
       "## " + all("aside dt")[n].lastChild.textContent + "\n" + dd.textContent,
@@ -252,4 +355,24 @@ if ($("article")) {
       new URL("../", location.href).pathname
   )
     $(".back").href = from.pathname + from.search + "#ideas";
+}
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  const root = new URL("./", document.currentScript?.src || location.href);
+  addEventListener("load", async () => {
+    try {
+      await navigator.serviceWorker.register(new URL("sw.js", root));
+      await navigator.serviceWorker.ready;
+      // The first visit loaded before the worker, so store this page now.
+      const files = performance
+        .getEntriesByType("resource")
+        .map((r) => r.name)
+        .filter((x) => x.startsWith(root.href) && !x.endsWith("sw.js"));
+      const cache = await caches.open("pages-v1");
+      await cache.addAll([
+        location.origin + location.pathname,
+        ...new Set(files),
+      ]);
+      document.documentElement.dataset.offline = "ready";
+    } catch {}
+  });
 }

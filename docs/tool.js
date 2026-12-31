@@ -144,6 +144,16 @@
   let checked = new Set(),
     backup;
   const message = $("small").textContent;
+  // Unfinished input survives a reload in this tab only.
+  const draft = "tool-draft-" + location.pathname;
+  function keepDraft() {
+    try {
+      sessionStorage.setItem(
+        draft,
+        JSON.stringify({ values: values(), checked: [...checked] }),
+      );
+    } catch {}
+  }
   function update(rebuild = true) {
     $("small").textContent = message;
     if (rebuild) $("[data-checks]").replaceChildren();
@@ -164,19 +174,25 @@
           : spec.controls
             ? ArchiveTools.run(spec.kind, values())
             : compute(spec.kind, values(), checked);
-      for (const [name, display] of result.metrics || []) {
+      // Every line of a generated tool is a cell; its key figure comes first.
+      const cells = (result.rows || []).map((r, n) => [
+        ...r,
+        n === spec.test?.[0],
+      ]);
+      cells.sort((x, y) => y[3] - x[3] || y[2] - x[2]);
+      for (const [name, display, numeric, key] of cells) {
         const cell = document.createElement("div"),
           value = document.createElement("strong");
+        cell.className = key ? "key" : numeric ? "" : "words";
         value.textContent = display;
         cell.append(name, value);
         metrics.append(cell);
       }
       for (const [title, value, caption] of result.bars || []) {
         const row = document.createElement("div"),
-          bar = document.createElement("meter"),
+          bar = document.createElement("i"),
           label = document.createElement("span");
-        bar.value = value;
-        bar.setAttribute("aria-label", title);
+        bar.style.setProperty("--v", value);
         label.textContent = caption;
         row.append(title, bar, label);
         chart.append(row);
@@ -205,6 +221,7 @@
       $("pre").textContent = e.message;
       $("[data-copy-result]").disabled = true;
     }
+    keepDraft();
   }
   function fill(data, selection = new Set()) {
     fields.forEach(
@@ -298,5 +315,11 @@
     };
     $(".tool-row").before(extra);
   }
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(draft));
+    const blank = fields.map((f) => f.options?.[0]?.value || "");
+    if (kept?.values.some((v, n) => v !== blank[n]))
+      fill(kept.values, new Set(kept.checked));
+  } catch {}
   root.dataset.ready = "yes";
 })();
