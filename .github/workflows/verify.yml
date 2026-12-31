@@ -7,7 +7,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -17,11 +17,16 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: sudo apt-get install -y -qq fonts-noto-cjk
-      - run: node qa/audit.js
-        env:
-          BASE: https://toukanno.github.io/ai-app-idea-generator/
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: node qa/shots.js
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: audit
-          path: qa/out
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run check
