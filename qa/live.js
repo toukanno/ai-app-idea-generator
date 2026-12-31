@@ -17,5 +17,13 @@ const OLD = "https://toukanno.github.io/ai-app-idea-generator/";
   });
   await step("meta", async () => { await p.goto(BASE + "ideas/2026-12-27.html"); say("meta", JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("link[rel=canonical],meta[property='og:url'],meta[property='og:image'],link[rel=manifest]")].map((e) => e.content || e.href)))); for (const f of ["og.png", "manifest.webmanifest", "sw.js", "sitemap.xml", "feed.xml", "art/icon-192.png"]) { const r = await c.request.get(BASE + f); say("file", f, r.status(), r.headers()["content-type"]); } const s = await (await c.request.get(BASE + "sitemap.xml")).text(); say("sitemap", (s.match(/<loc>/g) || []).length, s.match(/<loc>(.*?)</)[1]); });
   await step("http", async () => { const r = await c.request.get(BASE.replace("https", "http"), { maxRedirects: 0 }); say("http", r.status(), r.headers().location || ""); });
+  await step("move", async () => {
+    const q = await c.newPage(); q.setDefaultTimeout(12000);
+    await q.goto("https://toukanno.github.io/ai-app-ideas-move.html");
+    await q.evaluate(() => { localStorage.setItem("idea-2026-03-15", "1"); localStorage.setItem("tsuzuki-memo-v1", '["あ","","う"]'); localStorage.setItem("studio-records-2026-03-24", JSON.stringify([{ values: ["23:00 06:00", ""], text: "平均", date: "x", id: "a" }])); });
+    await q.goto(BASE + "index.html?saved=1"); await q.click("#backup-move");
+    await q.locator("#toast", { hasText: "引き継ぎました" }).waitFor();
+    say("move", await q.locator("#toast").textContent(), await q.locator(".card:visible").count(), JSON.stringify(await q.evaluate(() => Object.keys(localStorage))));
+  });
   await b.close();
 })();
