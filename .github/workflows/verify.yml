@@ -33,3 +33,36 @@ jobs:
           node-version: '22'
       - run: npm ci --ignore-scripts
       - run: npm run check
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: |
+          python3 -m http.server 8000 -d docs >/dev/null 2>&1 &
+          sleep 1; BASE=http://localhost:8000/ node qa/audit.js
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        issue: [P0001, P0051, P0101]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get install -y -qq fonts-noto-cjk
+      - run: node scripts/queue.js trial ${{ matrix.issue }}
+      - run: npm run check
+      - run: node scripts/check_draft.js
+      - run: node qa/newest.js

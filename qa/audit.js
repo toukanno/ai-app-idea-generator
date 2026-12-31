@@ -98,12 +98,13 @@ const say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
     "2026-03-14": [["a", "b", "c", "d"], ["a", "b", "b", "d"]],
     "2026-03-13": [["typescript, React,Go", "AWS", "TypeScript、go"], ["React", "", "react.js"]],
     "2026-03-12": [["トマト、卵", "10分以内"], ["たまご、ごはん、たまねぎ", "15分以内"], ["玉子、玉葱、ご飯", "15分以内"], ["牛肉", "指定なし"]],
-    "2026-03-11": [["朝", "読書", day(0) + "," + day(1)], ["朝", "読書", day(1) + "," + day(2) + "," + day(3)], ["朝", "読書", ""], ["", "読書", ""]],
+    "2026-03-11": [["朝", "読書", [5, 6]], ["朝", "読書", [3, 4, 5]], ["朝", "読書", []], ["", "読書", []]],
   };
   for (const [id, cases] of Object.entries(T)) {
     for (const vals of cases) await step(id, async () => {
       await p.goto(R(id));
       for (let i = 0; i < vals.length; i++) {
+        if (Array.isArray(vals[i])) { for (const n of vals[i]) await p.locator("[data-day]").nth(n).click(); continue; }
         const tag = await f(i).evaluate((e) => e.tagName);
         if (tag === "SELECT") await f(i).selectOption(vals[i]); else await f(i).fill(vals[i]);
       }
@@ -113,7 +114,8 @@ const say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
     await step(id + " save", async () => {
       await p.goto(R(id));
       const vals = cases[0];
-      for (let i = 0; i < vals.length; i++) { const tag = await f(i).evaluate((e) => e.tagName); if (tag === "SELECT") await f(i).selectOption(vals[i]); else await f(i).fill(vals[i]); }
+      for (let i = 0; i < vals.length; i++) { if (Array.isArray(vals[i])) { for (const n of vals[i]) await p.locator("[data-day]").nth(n).click(); continue; }
+        const tag = await f(i).evaluate((e) => e.tagName); if (tag === "SELECT") await f(i).selectOption(vals[i]); else await f(i).fill(vals[i]); }
       const before = await txt();
       await p.click("[data-copy-result],[data-copy]"); const cp = await p.evaluate(() => window.copied);
       await p.click("[data-keep]"); await p.reload();
@@ -144,6 +146,13 @@ const say = (...a) => { const s = a.join(" "); console.log(s); log.push(s); };
     await p.goto(BASE); await p.keyboard.press("/"); say("slash focus", await p.evaluate(() => document.activeElement.tagName));
   });
   await step("prompt", async () => { await p.goto(R("2026-03-24")); await p.click("#brief"); say("PROMPT", JSON.stringify((await p.evaluate(() => window.copied)).slice(0, 1500))); });
+  await step("old data", async () => {
+    await p.goto(BASE);
+    await p.evaluate(() => { localStorage.setItem("studio-records-2026-03-24", JSON.stringify([{ values: ["23:00 06:00", "旧"], checked: [], text: "平均 7時間0分", date: "2026/12/26 1:00:00", id: "x" }])); localStorage.setItem("tsuzuki-memo-v1", JSON.stringify(["あ", "い", "う"])); localStorage.setItem("idea-2026-03-15", "1"); localStorage.setItem("theme", "dark"); });
+    await p.goto(R("2026-03-24")); await p.locator(".records > summary").click(); await p.click("[data-list] button:first-child"); say("OLD record", JSON.stringify(await txt()), await p.locator("body.dark").count());
+    await p.goto(R("2026-12-26")); say("OLD memo", JSON.stringify(await txt()));
+    await p.goto(BASE + "?saved=1"); say("OLD saved", (await p.locator(".card:visible h3").allTextContents()).join());
+  });
   // dark preference
   const d = await b.newContext({ colorScheme: "dark" }); const q = await d.newPage(); await q.goto(BASE); say("OS dark ->", await q.evaluate(() => getComputedStyle(document.body).backgroundColor));
   say("ERRORS", errors.length, [...new Set(errors)].join("\n"));
