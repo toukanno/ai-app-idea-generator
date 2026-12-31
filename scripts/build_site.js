@@ -195,7 +195,8 @@ fs.writeFileSync(
 ${require("./home")(entries, esc)}
 <section id="ideas"><div class="tools"><h2>アイデア一覧</h2><output></output><button id="random" aria-label="ランダムに読む">${i.Shuffle}<span>ランダム</span></button><button id="sort">${i.ArrowDownWideNarrow}<span>新着順</span></button><button id="view" aria-label="リスト表示に切り替え">${i.List}${i.LayoutGrid}</button></div>
 <div class="filters">${["すべて", ...cats].map((c) => `<button>${c}</button>`).join("")}</div><div class="grid">${cards}</div>
-<div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div></section>`),
+<div id="empty" hidden><p></p><a href="index.html">すべてのアイデアを見る</a></div>
+<div id="backup" hidden><h2>このブラウザのデータ</h2><p>保存したアイデアとツールの履歴を1つのファイルにまとめます。別の端末で読み込むと、そこにある分に追加されます。</p><div class="jump"><button id="backup-save">ファイルに書き出す</button><label>ファイルを読み込む<input type="file" accept="application/json,.json"></label></div></div></section>`),
 );
 fs.writeFileSync(
   path.join(docs, "404.html"),

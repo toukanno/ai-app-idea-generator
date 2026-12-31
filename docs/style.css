@@ -239,9 +239,11 @@ body:not(.dark) #theme svg:last-child {
   gap: 12px;
   margin-top: 32px;
 }
-.jump a,
+.jump :is(a, button, label),
 .actions a,
 .actions button {
+  cursor: pointer;
+  background: var(--paper);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -257,7 +259,7 @@ body:not(.dark) #theme svg:last-child {
     background 0.15s,
     border-color 0.15s;
 }
-.jump a:hover,
+.jump :is(a, button, label):hover,
 .actions a:hover,
 .actions button:hover {
   border-color: var(--accent);
@@ -406,6 +408,60 @@ body:not(.dark) #theme svg:last-child {
   font-size: 15px;
   font-weight: 650;
   color: var(--accent);
+}
+
+#recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 0 0 28px;
+}
+#recent h2 {
+  font-size: 15px;
+}
+#recent div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#recent a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 650;
+}
+#recent a:hover {
+  color: var(--accent);
+}
+#backup {
+  margin-top: 56px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+#backup h2 {
+  font-size: 20px;
+}
+#backup p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--sub);
+}
+#backup .jump {
+  margin-top: 18px;
+}
+#backup input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+#backup label:focus-within {
+  outline: 2px solid var(--accent);
 }
 
 /* Tools: each tile shows the result of its own example */
@@ -568,6 +624,10 @@ output {
 }
 .tools button:hover {
   color: var(--accent);
+}
+#random {
+  min-width: 44px;
+  justify-content: center;
 }
 .tools button:disabled {
   opacity: 0.45;

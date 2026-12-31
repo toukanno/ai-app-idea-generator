@@ -14,6 +14,21 @@
   panel.innerHTML =
     '<summary>このブラウザの履歴 <span></span></summary><input type="search" aria-label="履歴を検索" placeholder="保存した内容を検索"><div data-list></div>';
   root.append(panel);
+  // Remember which tools were really used, newest first, for the top page.
+  root.addEventListener(
+    "input",
+    () => {
+      const id = document.querySelector("article").dataset.id;
+      try {
+        const ids = JSON.parse(localStorage.getItem("recent-tools") || "[]");
+        localStorage.setItem(
+          "recent-tools",
+          JSON.stringify([id, ...ids.filter((x) => x !== id)].slice(0, 4)),
+        );
+      } catch {}
+    },
+    { once: true },
+  );
   const status = $("small"),
     query = $(".records input");
   function read() {

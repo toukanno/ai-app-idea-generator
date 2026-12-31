@@ -115,6 +115,7 @@ function render() {
   const q = search.value.trim(),
     words = normalize(q).split(/\s+/);
   $(".mast").hidden = !!q || saved;
+  recent();
   let matches = 0;
   for (const tile of tiles) {
     const text = normalize(tile.textContent + " " + tile.dataset.text);
@@ -217,6 +218,95 @@ if (cards.length) {
   };
   sort();
   render();
+  recent();
+  addEventListener("pageshow", recent);
+  $("#backup").hidden = !saved;
+  $("#backup-save").onclick = exportData;
+  $("#backup input").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size > 5e6) throw Error();
+      show(importData(JSON.parse(await file.text())) + "件を追加しました");
+      refresh();
+    } catch {
+      show("このファイルは読み込めませんでした");
+    }
+    e.target.value = "";
+  };
+}
+function recent() {
+  let ids = [];
+  try {
+    ids = JSON.parse(read("recent-tools")) || [];
+  } catch {}
+  const links = (Array.isArray(ids) ? ids : [])
+    .map((id) => tiles.find((t) => t.dataset.id === id))
+    .filter(Boolean)
+    .map((tile) => {
+      const a = document.createElement("a");
+      a.href = tile.href;
+      a.textContent = tile.querySelector("h3").textContent;
+      return a;
+    });
+  $("#recent div").replaceChildren(...links);
+  $("#recent").hidden = !links.length || saved || !!search.value.trim();
+}
+function exportData() {
+  const data = { app: "ai-app-ideas", version: 1, saved: [], records: {} };
+  for (const key of Object.keys(localStorage)) {
+    const id = key.match(/^(?:idea|studio-records)-(\d{4}-\d\d-\d\d)$/)?.[1];
+    if (!id) continue;
+    if (key.startsWith("idea-")) {
+      if (read(key) === "1") data.saved.push(id);
+    } else
+      try {
+        data.records[id] = JSON.parse(read(key));
+      } catch {}
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(data)], { type: "application/json" }),
+  );
+  a.download =
+    "ai-app-ideas-" + new Date().toLocaleDateString("sv-SE") + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+// Adds to what is here and never replaces it. Returns the number of new items.
+function importData(data) {
+  const day = /^\d{4}-\d\d-\d\d$/,
+    text = (v) => typeof v === "string" && v.length <= 20000;
+  if (data?.app !== "ai-app-ideas" || !Array.isArray(data.saved)) throw Error();
+  let added = 0;
+  for (const id of data.saved)
+    if (day.test(id) && !marked(id) && write("idea-" + id, "1")) added++;
+  for (const [id, items] of Object.entries(data.records || {})) {
+    if (!day.test(id) || !Array.isArray(items)) continue;
+    const key = "studio-records-" + id,
+      here = JSON.parse(read(key) || "[]"),
+      known = new Set(here.map((r) => r.id));
+    const fresh = items
+      .filter(
+        (r) =>
+          [r?.id, r?.text, r?.date].every(text) &&
+          Array.isArray(r.values) &&
+          r.values.every(text) &&
+          !known.has(r.id),
+      )
+      .map(({ id, text, date, values, checked }) => ({
+        id,
+        text,
+        date,
+        values,
+        checked: Array.isArray(checked)
+          ? checked.filter((x) => typeof x === "string")
+          : [],
+      }));
+    if (fresh.length && write(key, JSON.stringify([...here, ...fresh])))
+      added += fresh.length;
+  }
+  return added;
 }
 if ($("article")) {
   const title = $("h1").textContent;
