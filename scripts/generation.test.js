@@ -11,13 +11,18 @@ test("a thin draft is revised before saving and same-day generation is idempoten
     const response = fs.readFileSync("editions/P0001.json", "utf8");
     const spec = JSON.parse(response).tool;
     const essay = fs.readFileSync("editions/P0001.md", "utf8");
+    // Fences, bold and deep headings are only decoration: they are taken off, not rejected.
+    const decorated = essay
+      .replace(/^## /m, "### ")
+      .replace("更新欄の見切れチェッカー", "**更新欄の見切れチェッカー**")
+      .replace(/\n## /, "\n```\n確認する順番\n```\n\n## ");
     const mock = `
   global.Date=class extends Date{static now(){return Date.parse("2026-12-27T03:00:00Z")}constructor(...args){super(...(args.length?args:["2026-12-27T03:00:00Z"]))}};
   const axios=require(${JSON.stringify(require.resolve("axios"))})
-  const replies=${JSON.stringify([response, "# 短すぎる記事", essay])}
+  const replies=${JSON.stringify(["設計しました。\n" + response, "# 短すぎる記事", decorated])}
   global.setTimeout=fn=>fn()
   axios.post=async(_,request)=>{
-   if(replies.length===1&&!request.messages[0].content.includes("前稿の改善点"))process.exit(10)
+   if(replies.length===1&&!request.messages[0].content.includes("前稿は次の点が足りない"))process.exit(10)
    if(!replies.length)process.exit(11)
    return {data:{choices:[{message:{content:replies.shift()}}]}}
   }

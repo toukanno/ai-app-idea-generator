@@ -20,7 +20,7 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -40,7 +40,7 @@ jobs:
         env:
           PREVIEW_ONLY: ${{ inputs.preview && 'yes' || 'no' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MODEL: "openrouter/free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free"
+          MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free,openrouter/free"
         run: node scripts/queue.js generate
 
       - name: Build site

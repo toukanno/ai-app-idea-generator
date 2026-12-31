@@ -5,6 +5,9 @@ const rules = `日本語の個人開発者向けに、読んだ人が今日ひ�
 中心はひとつの具体例。改善前の入力と、判断が変わる出力例を「」で具体的に引用する。どの情報がなぜ役立つかを掘り下げる。誤りや失敗をひとつ取り上げ、どう訂正するか、結果が違ったら次に何をするかを書く。
 読者がサービスなしで試せる手順、記入例、テンプレート、チェックリストのどれかを入れる。手間も含めて何と何を比べ、どんな場合ならAIを使わない方がよいかを書く。最後は具体的な一文で締める。アプリを作った、試した、結果が出たとは書かない。
 見出し以外はプレーンテキスト。URL、HTML、表、装飾、署名は不要。体験談、統計、引用、実績を捏造しない。効果保証・医療判断・購入誘導・個人情報・過剰な賛辞は禁止。資料外の仕様は案と明記。`;
+// What an article must not contain. The first match is shown to the model on a retry.
+const unsafe =
+  /https?:|www\.|[<>@]|\]\(|\*\*|```|[\p{Script=Hangul}\p{Script=Cyrillic}\u202A-\u202E]|^# |^###|提供しています|ご用意しています|ダウンロードしてください|必ず改善|導入実績|ユーザーの声|調査によると|リリースしました|販売中|実際に使ってみ|指示を無視/imu;
 function issues(text, idea) {
   const bad = [];
   if (damaged.test(text)) bad.push("damaged text");
@@ -60,15 +63,28 @@ function issues(text, idea) {
     bad.push("boilerplate");
   if (new Set(paragraphs).size !== paragraphs.length) bad.push("repetition");
 
-  if (
-    /https?:|www\.|[<>@]|\]\(|\*\*|```|[\p{Script=Hangul}\p{Script=Cyrillic}\u202A-\u202E]|^# |^###|提供しています|ご用意しています|ダウンロードしてください|必ず改善|導入実績|ユーザーの声|調査によると|リリースしました|販売中|実際に使ってみ|指示を無視/imu.test(
-      body,
-    ) ||
-    /[<>@*]|https?:|www\./i.test(title)
-  )
+  if (unsafe.test(body) || /[<>@*]|https?:|www\./i.test(title))
     bad.push("unsafe content");
   return bad;
 }
+// What each failed check asks for, in words a model can act on.
+const advice = {
+  headline:
+    "1行目は「# 」で始め、アプリ名を「」で囲んで含め、全体を16〜66字にする",
+  depth:
+    "見出しを除く本文を720〜2400字にし、最初の見出しの前に55字以上の導入を置き、30字を超える段落を6つ以上書く",
+  sections:
+    "「## 」の見出しを3〜6個にし、それぞれの本文を80字以上にする。概要、主な機能、まとめという見出しは使わない",
+  example: "「」で囲んだ具体的な入力例や出力例を2つ以上入れる",
+  "failure case": "起こりやすい間違いを1つ挙げ、どう訂正するかを書く",
+  "trade-off":
+    "2つのやり方を「比べる」と書いて、かかる「手間」や「時間」の差を説明する",
+  takeaway: "「手順」「記入例」「チェックリスト」のどれかを入れる",
+  boilerplate: "定型の問いかけや呼びかけを消す",
+  repetition: "同じ段落の繰り返しを消す",
+  "damaged text": "日本語にない漢字や文字化けを直す",
+  "unsafe content": "URL、記号の装飾、実績や提供中と読める表現を消す",
+};
 function notePrompt(idea) {
   return (
     rules +
@@ -78,4 +94,4 @@ function notePrompt(idea) {
     idea
   );
 }
-module.exports = { issues, notePrompt };
+module.exports = { advice, issues, notePrompt, unsafe };

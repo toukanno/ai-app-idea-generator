@@ -41,7 +41,7 @@
 ## 生成が止まった場合
 
 1. [生成履歴](https://github.com/toukanno/ai-app-idea-generator/actions/workflows/ai-app-generator.yml)で失敗したステップを特定します。日付は日本時間で扱います。
-2. 401の場合は Actions の OPENROUTER_API_KEY を確認します。429の場合は無料モデルの混雑が考えられます。時間を置いてから実行してください。使用する候補は [workflow](../.github/workflows/ai-app-generator.yml) の MODEL で指定します。
+2. 新しい案は無料モデルに書かせるため、混雑や検査落ちで作れない日があります。その日は何も公開せず、次の回で同じ課題をやり直します。401の場合は Actions の OPENROUTER_API_KEY を確認します。429の場合は無料モデルの混雑が考えられます。時間を置いてから実行してください。使用する候補は [workflow](../.github/workflows/ai-app-generator.yml) の MODEL で指定します。
 3. 同日のサイト記事だけがある場合は再実行でnote原稿を補います。両方ある場合、生成処理は何も書き換えません。Pages の公開元は main の /docs です。
 
 ## note への公開
