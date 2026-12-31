@@ -249,6 +249,7 @@
     }
     const bars = [],
       metrics = [],
+      rows = [],
       lines = [];
     for (const [name, expr, unit] of spec.outputs) {
       const v = calc(expr);
@@ -258,9 +259,10 @@
       );
       const display = (typeof v === "number" ? Number(v.toFixed(4)) : v) + unit;
       lines.push(name + "　" + display);
+      rows.push([name, display, typeof v === "number"]);
       if (typeof v === "number") metrics.push([name, display]);
     }
-    return { text: lines.join("\n"), metrics, bars };
+    return { text: lines.join("\n"), metrics, rows, bars };
   }
   Object.assign(api, { run, inspect });
 })(typeof module === "undefined" ? (window.ToolProgram = {}) : module.exports);

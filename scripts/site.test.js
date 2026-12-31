@@ -160,20 +160,46 @@ test("tool library, combined search and direct links on narrow screens", async (
         ),
       );
     }
-    assert.ok(await p.locator(".mast img").evaluate((e) => e.naturalWidth > 0));
+    const key = p.locator(".bench .readout strong");
+    const before = await key.textContent();
+    await p.click('[data-bench="b"]');
+    assert.notEqual(await key.textContent(), before);
+    await p.click('[data-bench="a"]');
+    assert.equal(await key.textContent(), before);
     await p.click('.jump a[href="#lab"]');
     assert.match(p.url(), /#lab$/);
-    assert.equal(await p.locator(".tile:visible").count(), 3);
+    assert.equal(await p.locator(".tile:visible").count(), 6);
     if (await p.isVisible("#expand")) {
       await p.click("#expand");
-      assert.ok((await p.locator(".tile:visible").count()) > 3);
+      assert.ok((await p.locator(".tile:visible").count()) > 6);
     }
+    await p.fill("input", "卵");
+    assert.ok(await p.isVisible('.tile[data-id="2026-03-12"]'));
     await p.fill("input", "復習スケジュール");
     assert.ok(await p.isHidden(".mast"));
     assert.ok(await p.isVisible('.card[data-id="2026-03-17"]'));
     await p.click('.tile[data-id="2026-03-17"]');
     await p.waitForSelector('#tool[data-ready="yes"]');
     assert.match(p.url(), /2026-03-17.html#tool$/);
+  } finally {
+    await b.close();
+  }
+});
+test("theme follows the device until a choice is saved, and notice pages work", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage({ colorScheme: "dark" });
+    p.setDefaultTimeout(6000);
+    await p.goto(base + "index.html");
+    assert.equal(await p.locator("body.dark").count(), 1);
+    await p.click("#theme");
+    await p.reload();
+    assert.equal(await p.locator("body.dark").count(), 0);
+    for (const file of ["404.html", "ideas/2026-03-18.html"]) {
+      const html = fs.readFileSync("docs/" + file, "utf8");
+      assert.match(html, /noindex/);
+      assert.match(html, /index\.html#ideas/);
+    }
   } finally {
     await b.close();
   }

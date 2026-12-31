@@ -68,6 +68,29 @@
       "ツナと薄切りのきゅうりをパンにはさむ。",
     ],
   ];
+  // Everyday spellings of the ingredients above.
+  const alias = Object.fromEntries(
+    [
+      ["卵", "たまご 玉子 タマゴ 鶏卵"],
+      ["玉ねぎ", "たまねぎ 玉葱 タマネギ 玉ネギ"],
+      ["ご飯", "ごはん 米 お米 白米 ライス"],
+      ["豆腐", "とうふ 絹豆腐 木綿豆腐 トウフ"],
+      ["トマト", "とまと ミニトマト プチトマト"],
+      ["きゅうり", "キュウリ 胡瓜"],
+      ["じゃがいも", "ジャガイモ じゃが芋 馬鈴薯"],
+      ["にんじん", "ニンジン 人参"],
+      ["キャベツ", "きゃべつ"],
+      ["ツナ", "ツナ缶 シーチキン"],
+      ["しめじ", "シメジ きのこ キノコ"],
+      ["油揚げ", "あぶらあげ 油あげ お揚げ"],
+      ["納豆", "なっとう"],
+      ["もやし", "モヤシ"],
+      ["ごま", "ゴマ 胡麻 いりごま"],
+      ["食パン", "パン"],
+      ["バナナ", "ばなな"],
+      ["パスタ", "スパゲッティ スパゲティ"],
+    ].flatMap(([name, s]) => s.split(" ").map((x) => [x, name])),
+  );
   const need = (s, msg = "未入力の項目があります。") => {
     if (!s) throw Error(msg);
   };
@@ -97,7 +120,10 @@
         done = words(c).filter((x) => dates.includes(x)),
         old = words(c).filter((x) => !dates.includes(x));
       let streak = 0;
-      for (const x of dates.reverse()) {
+      dates.reverse();
+      // Today still counts as open: an unticked today does not break the streak.
+      const open = !done.includes(dates[0]);
+      for (const x of open ? dates.slice(1) : dates) {
         if (done.includes(x)) streak++;
         else break;
       }
@@ -105,7 +131,7 @@
       lines = [
         a + " → " + b,
         old.length ? "過去の記録　" + old.join("、") : "",
-        "今日までの連続記録　" + streak + "日",
+        (open ? "昨日" : "今日") + "までの連続記録　" + streak + "日",
         "実行日　" +
           (done
             .sort()
@@ -152,7 +178,7 @@
         "表記が同じ項目を比較しています。経験年数や習熟度は含みません。",
       );
     } else if (kind === "meal") {
-      const pantry = words(a),
+      const pantry = words(a).map((x) => alias[x] || x),
         limit = parseInt(b) || Infinity;
       need(pantry.length, "食材名を入力してください。");
       const ranked = dishes
@@ -220,7 +246,14 @@
         .split("\n")
         .filter((r) => r.trim())
         .map((r, i) => {
-          const [food, n, u, ...rest] = r.split(/[,、]/).map((x) => x.trim());
+          const [food, amount, u, ...rest] = r
+            .split(/[,、]/)
+            .map((x) => x.trim());
+          // "塩,少々" has no quantity to convert, so it is kept as written.
+          if (food && amount && !u && !rest.length && !/\d/.test(amount))
+            return food + "　" + amount;
+          const half = amount?.match(/^(\d+)[/⁄](\d+)$/),
+            n = half && +half[2] ? String(half[1] / half[2]) : amount;
           need(
             food &&
               u &&
@@ -230,7 +263,7 @@
               +n <= 100000,
             i +
               1 +
-              "行目を「材料名,数量,単位」で入力してください。数量は正の数で10万までです。",
+              "行目を「材料名,数量,単位」で入力してください。数量は正の数で10万まで、少々などは「塩,少々」と書けます。",
           );
           const value = (+n * c) / b;
           return (

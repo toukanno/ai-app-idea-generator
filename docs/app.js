@@ -22,7 +22,7 @@ function write(key, value) {
     return false;
   }
 }
-document.body.classList.toggle("dark", read("theme") === "dark");
+// The page sets .dark before first paint from the saved choice or the device setting.
 $("#theme").onclick = () =>
   write("theme", document.body.classList.toggle("dark") ? "dark" : "light");
 const search = $("input"),
@@ -80,7 +80,15 @@ if ($("#copy"))
       prompt("リンクをコピー", location.href);
     }
   };
+for (const b of all("[data-bench]"))
+  b.onclick = () => {
+    for (const x of all("[data-bench]"))
+      x.setAttribute("aria-pressed", x === b);
+    for (const v of all(".bench [data-a]"))
+      v.textContent = v.dataset[b.dataset.bench];
+  };
 const tiles = all(".tile"),
+  shown = 6,
   cards = all(".card"),
   filters = all(".filters button");
 let expanded = false,
@@ -109,11 +117,12 @@ function render() {
   $(".mast").hidden = !!q || saved;
   let matches = 0;
   for (const tile of tiles) {
-    const hit = words.every((w) => normalize(tile.textContent).includes(w));
-    tile.hidden = !hit || (++matches > 3 && !expanded && !q);
+    const text = normalize(tile.textContent + " " + tile.dataset.text);
+    const hit = words.every((w) => text.includes(w));
+    tile.hidden = !hit || (++matches > shown && !expanded && !q);
   }
   $("#lab").hidden = saved || !matches;
-  $("#expand").hidden = matches <= 3 || !!q;
+  $("#expand").hidden = matches <= shown || !!q;
   $("#expand").textContent = expanded
     ? "閉じる"
     : "すべて見る（" + matches + "）";
