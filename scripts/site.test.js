@@ -284,3 +284,56 @@ test("an opened tool still works without a connection", async () => {
     await b.close();
   }
 });
+test("data saved at the old address moves to the new one on request", async () => {
+  const site = require("./base");
+  assert.equal(
+    fs.readFileSync("docs/CNAME", "utf8").trim(),
+    new URL(site).hostname,
+  );
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const c = await b.newContext({ serviceWorkers: "block" });
+    const old = "https://toukanno.github.io/ai-app-ideas-move.html";
+    await c.route("https://toukanno.github.io/**", (r) =>
+      r.fulfill({ path: "scripts/move.html", contentType: "text/html" }),
+    );
+    await c.route(site + "**", (r) =>
+      r.fulfill({ path: "docs" + new URL(r.request().url()).pathname }),
+    );
+    const p = await c.newPage();
+    p.setDefaultTimeout(8000);
+    await p.goto(old);
+    await p.evaluate(() => {
+      localStorage.setItem("idea-2026-03-15", "1");
+      localStorage.setItem("idea-2026-03-16", "0");
+      localStorage.setItem("other-app", "keep out");
+      localStorage.setItem("tsuzuki-memo-v1", '["あ","","う"]');
+      localStorage.setItem(
+        "studio-records-2026-03-24",
+        JSON.stringify([
+          {
+            values: ["23:00 06:00", ""],
+            text: "平均 7時間0分",
+            date: "x",
+            id: "a",
+          },
+        ]),
+      );
+    });
+    await p.goto(site + "index.html?saved=1");
+    await p.click("#backup-move");
+    await p.locator("#toast", { hasText: "3件を引き継ぎました" }).waitFor();
+    assert.equal(await p.locator(".card:visible").count(), 1);
+    assert.deepEqual(await p.evaluate(() => Object.keys(localStorage).sort()), [
+      "idea-2026-03-15",
+      "studio-records-2026-03-24",
+      "tsuzuki-memo-v1",
+    ]);
+    await p.click("#backup-move");
+    await p
+      .locator("#toast", { hasText: "引き継ぐデータはありません" })
+      .waitFor();
+  } finally {
+    await b.close();
+  }
+});
