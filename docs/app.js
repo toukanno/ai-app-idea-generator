@@ -220,7 +220,11 @@ if (cards.length) {
 }
 if ($("article")) {
   const title = $("h1").textContent;
-  const sections = all("article h2, article p, article li").map((el) => {
+  const sections = all(
+    "article h2, article p, article li, article tr",
+  ).map((el) => {
+    if (el.tagName === "TR")
+      return [...el.cells].map((c) => c.textContent).join(" | ");
     const prefix = { H2: "## ", LI: "- ", P: "" }[el.tagName];
     return prefix + el.textContent;
   });

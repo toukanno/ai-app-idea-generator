@@ -21,10 +21,17 @@ const blurbs = {
 // Run the tool's own example, so every tile shows a real result and not a drawing.
 function example(tool) {
   const { kind, samples } = tool;
-  if (kind === "memo") return { figure: "3行", label: "再開カード" };
+  if (kind === "memo")
+    return { figure: "3行", label: "再開カード", rows: [0.9, 0.7, 1] };
   if (kind === "custom") {
-    const n = tool.test[0];
-    return { label: tool.outputs[n][0], figure: tool.test[1] };
+    const [n, a, b] = tool.test;
+    const pair = [a, b].map(parseFloat);
+    const top = Math.max(...pair);
+    return {
+      label: tool.outputs[n][0],
+      figure: a,
+      bars: pair.every((v) => v >= 0) && top ? pair.map((v) => ["", v / top]) : [],
+    };
   }
   const values = (samples || []).slice();
   if (kind === "habit") {
@@ -37,14 +44,17 @@ function example(tool) {
   const { text, bars = [] } = tool.controls
     ? archive.run(kind, values)
     : compute(kind, values);
-  const head = text.split("\n")[0];
+  const [head, ...rest] = text.split("\n");
   const parts = /^\d/.test(head)
     ? null
     : head.match(/^(.*?)[\s　]+([+-]?\d.*)$/);
-  return { label: parts?.[1] || "", figure: parts?.[2] || head, bars };
+  return { label: parts?.[1] || "", figure: parts?.[2] || head, bars,
+    rows: rest.filter(Boolean).slice(0, 4).map((x) => Math.min(1, x.length / 20)),
+  };
 }
-function chart(kind, bars = []) {
-  if (!bars.length) return "";
+function chart(kind, bars = [], rows = []) {
+  if (!bars.length)
+    return `<span class="mini text" aria-hidden="true">${rows.map((v) => `<i style="--v:${+v.toFixed(2)}"></i>`).join("")}</span>`;
   const top = kind === "sleepLog" ? Math.max(...bars.map((b) => b[1])) : 1;
   const type =
     kind === "timeline" || kind === "split"
@@ -100,8 +110,8 @@ module.exports = function home(entries, esc) {
             : kind === "timeline" && e.id !== "2026-03-17"
               ? labels[1] + "から時間割を作成"
               : blurbs[kind];
-      const { label, figure, bars } = example(e.tool);
-      return `<a class="tile ${kind}" data-id="${e.id}" data-text="${esc([...labels, ...samples].join(" ").replace(/\s+/g, " "))}" href="${e.href}#${kind === "memo" ? "memo" : "tool"}"><div class="sample"><span>${esc(label)}</span><b>${esc(figure)}</b>${chart(kind, bars)}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p></a>`;
+      const { label, figure, bars, rows } = example(e.tool);
+      return `<a class="tile ${kind}" data-id="${e.id}" data-text="${esc([...labels, ...samples].join(" ").replace(/\s+/g, " "))}" href="${e.href}#${kind === "memo" ? "memo" : "tool"}"><div class="sample"><span>${esc(label)}</span><b>${esc(figure)}</b>${chart(kind, bars, rows)}</div><h3>${esc(title)}</h3><p>${esc(desc)}</p></a>`;
     })
     .join("");
   return `<div class="mast"><div class="pitch"><h1>アイデアを、<br><em>使えるかたちに。</em></h1><p>AIが考えたアプリの企画と、今すぐ試せるミニツール。<br>日々の小さな不便から、次に作るものを見つけよう。</p><div class="jump"><a href="#lab">ツールを使う ${i.ArrowRight}</a><a href="#ideas">アイデアを探す</a></div></div>${bench(

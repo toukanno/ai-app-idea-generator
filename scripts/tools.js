@@ -160,7 +160,7 @@ function render(spec, esc) {
   return `<section id="tool" data-kind="${spec.kind}" data-settings="${esc(JSON.stringify(spec))}" aria-labelledby="tool-title">
  <div class="tool-head"><h2 id="tool-title">${esc(spec.title)}</h2><div class="examples"><button data-demo>記入例を試す</button>${spec.kind === "custom" ? "<button data-compare>条件を変えて比較</button>" : ""}</div></div>
  <p>${esc(spec.help || instructions[spec.kind])}</p><div class="tool-body"><div class="inputs">${require("./controls")(spec, esc)}<div class="tool-row"><button data-restore hidden>入力に戻す</button><button data-reset>クリア</button></div></div>
- <div class="tool-result"><h3>結果</h3><div data-metrics></div><div data-chart></div><div data-checks></div><pre aria-live="polite">入力すると結果が表示されます</pre><button data-copy-result disabled>結果をコピー</button></div></div>
+ <div class="tool-result"><h3>結果</h3><div data-metrics></div><pre aria-live="polite">入力すると結果が表示されます</pre><div data-chart></div><div data-checks></div><button data-copy-result disabled>結果をコピー</button></div></div>
  <small role="status">入力は外部に送信しません。書きかけの入力はタブを閉じるまで、保存した履歴はこのブラウザに残ります。</small></section>${spec.kind === "custom" ? `<script defer src="../${asset("program.js")}"></script>` : spec.controls ? `<script defer src="../${asset("archive.js")}"></script>` : ""}<script defer src="../${asset("tool.js")}"></script>`;
 }
 module.exports = {
