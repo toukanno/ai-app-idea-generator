@@ -243,3 +243,44 @@ test("recent tools and a merged backup move saved work to another browser", asyn
     await b.close();
   }
 });
+test("an opened tool still works without a connection", async () => {
+  const types = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webmanifest": "application/manifest+json",
+  };
+  const server = require("node:http")
+    .createServer((req, res) => {
+      const file = path.join("docs", new URL(req.url, "http://x").pathname);
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { "content-type": types[path.extname(file)] || "" });
+      res.end(fs.readFileSync(file));
+    })
+    .listen(0);
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const site = "http://localhost:" + server.address().port + "/";
+    const c = await b.newContext();
+    const p = await c.newPage();
+    p.setDefaultTimeout(8000);
+    await p.goto(site + "ideas/2026-03-16.html");
+    await p.locator("html[data-offline=ready]").waitFor();
+    await c.setOffline(true);
+    server.close();
+    server.closeAllConnections();
+    await p.reload();
+    await p.click("[data-demo]");
+    assert.match(await p.locator("#tool pre").textContent(), /残り 2件/);
+    await p.goto(site + "index.html?saved=1");
+    assert.equal(await p.locator(".tools h2").textContent(), "保存済み");
+  } finally {
+    server.close();
+    await b.close();
+  }
+});
