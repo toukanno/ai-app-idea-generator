@@ -5,9 +5,6 @@
 [hidden] {
   display: none !important;
 }
-@view-transition {
-  navigation: auto;
-}
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 84px;
@@ -1611,8 +1608,5 @@ footer svg {
   }
   * {
     transition: none !important;
-  }
-  @view-transition {
-    navigation: none;
   }
 }
