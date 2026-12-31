@@ -204,3 +204,86 @@ test("theme follows the device until a choice is saved, and notice pages work", 
     await b.close();
   }
 });
+<<<<<<< HEAD
+=======
+test("recent tools and a merged backup move saved work to another browser", async () => {
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(6000);
+    await p.goto(base + "ideas/2026-03-24.html");
+    await p.locator("[data-field]").first().fill("23:00 06:00");
+    await p.click("[data-keep]");
+    await p.goto(base + "index.html");
+    assert.equal(await p.locator("#recent a").count(), 1);
+    await p.locator(".card .save").nth(1).click();
+    await p.goto(base + "index.html?saved=1");
+    const wait = p.waitForEvent("download");
+    await p.click("#backup-save");
+    const file = await (await wait).path();
+    const q = await (await b.newContext()).newPage();
+    await q.goto(base + "index.html?saved=1");
+    for (const message of ["2件を追加しました", "0件を追加しました"]) {
+      await q.setInputFiles("#backup input", {
+        name: "backup.json",
+        mimeType: "application/json",
+        buffer: fs.readFileSync(file),
+      });
+      await q.locator("#toast", { hasText: message }).waitFor();
+    }
+    assert.equal(await q.locator(".card:visible").count(), 1);
+    await q.setInputFiles("#backup input", {
+      name: "x.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"saved":1}'),
+    });
+    await q.locator("#toast", { hasText: "読み込めません" }).waitFor();
+    await q.goto(base + "ideas/2026-03-24.html");
+    await q.locator(".records > summary").click();
+    assert.match(await q.locator("[data-list]").textContent(), /7時間0分/);
+  } finally {
+    await b.close();
+  }
+});
+test("an opened tool still works without a connection", async () => {
+  const types = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".webmanifest": "application/manifest+json",
+  };
+  const server = require("node:http")
+    .createServer((req, res) => {
+      const file = path.join("docs", new URL(req.url, "http://x").pathname);
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.writeHead(200, { "content-type": types[path.extname(file)] || "" });
+      res.end(fs.readFileSync(file));
+    })
+    .listen(0);
+  const b = await chromium.launch({ channel: "chrome" });
+  try {
+    const site = "http://localhost:" + server.address().port + "/";
+    const c = await b.newContext();
+    const p = await c.newPage();
+    p.setDefaultTimeout(8000);
+    await p.goto(site + "ideas/2026-03-16.html");
+    await p.locator("html[data-offline=ready]").waitFor();
+    await c.setOffline(true);
+    server.close();
+    server.closeAllConnections();
+    await p.reload();
+    await p.click("[data-demo]");
+    assert.match(await p.locator("#tool pre").textContent(), /残り 2件/);
+    await p.goto(site + "index.html?saved=1");
+    assert.equal(await p.locator(".tools h2").textContent(), "保存済み");
+  } finally {
+    server.close();
+    await b.close();
+  }
+});
+>>>>>>> claude/modern-redesign

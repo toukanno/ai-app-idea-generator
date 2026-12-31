@@ -239,9 +239,17 @@ body:not(.dark) #theme svg:last-child {
   gap: 12px;
   margin-top: 32px;
 }
+<<<<<<< HEAD
 .jump a,
 .actions a,
 .actions button {
+=======
+.jump :is(a, button, label),
+.actions a,
+.actions button {
+  cursor: pointer;
+  background: var(--paper);
+>>>>>>> claude/modern-redesign
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -257,7 +265,11 @@ body:not(.dark) #theme svg:last-child {
     background 0.15s,
     border-color 0.15s;
 }
+<<<<<<< HEAD
 .jump a:hover,
+=======
+.jump :is(a, button, label):hover,
+>>>>>>> claude/modern-redesign
 .actions a:hover,
 .actions button:hover {
   border-color: var(--accent);
@@ -408,6 +420,63 @@ body:not(.dark) #theme svg:last-child {
   color: var(--accent);
 }
 
+<<<<<<< HEAD
+=======
+#recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 0 0 28px;
+}
+#recent h2 {
+  font-size: 15px;
+}
+#recent div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#recent a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 650;
+}
+#recent a:hover {
+  color: var(--accent);
+}
+#backup {
+  margin-top: 56px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+#backup h2 {
+  font-size: 20px;
+}
+#backup p {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--sub);
+}
+#backup .jump {
+  margin-top: 18px;
+}
+#backup input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+#backup label:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+>>>>>>> claude/modern-redesign
 /* Tools: each tile shows the result of its own example */
 #lab {
   padding: 48px 0 64px;
@@ -569,6 +638,13 @@ output {
 .tools button:hover {
   color: var(--accent);
 }
+<<<<<<< HEAD
+=======
+#random {
+  min-width: 44px;
+  justify-content: center;
+}
+>>>>>>> claude/modern-redesign
 .tools button:disabled {
   opacity: 0.45;
 }
@@ -1130,6 +1206,15 @@ article h2 {
 article h2:first-child {
   margin-top: 0;
 }
+<<<<<<< HEAD
+=======
+article p a {
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+>>>>>>> claude/modern-redesign
 article ul {
   margin: 0;
   padding-left: 1.3em;
