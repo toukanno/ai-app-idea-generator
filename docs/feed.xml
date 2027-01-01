@@ -2,6 +2,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>
 <title>AI App Ideas</title><link>https://ideas.toukanno.com/</link><language>ja</language><description>AIが提案するアプリ企画と最初の検証方法</description>
 <atom:link href="https://ideas.toukanno.com/feed.xml" rel="self" type="application/rss+xml"/>
+<item><title>冒頭二行の校正室</title><description>冒頭が一覧で途中までしか読めないとき、二つの本文幅で折り返し位置と重要な語句の見え方を比べます。</description><link>https://ideas.toukanno.com/ideas/2027-01-01.html</link><guid>https://ideas.toukanno.com/ideas/2027-01-01.html</guid><category>文章と出版</category><pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate></item>
 <item><title>更新欄プレビュー</title><description>変更履歴が長く更新欄に入らないとき、どの一文が途中で切れるかを公開前に確かめます。</description><link>https://ideas.toukanno.com/ideas/2026-12-31.html</link><guid>https://ideas.toukanno.com/ideas/2026-12-31.html</guid><category>個人開発</category><pubDate>Thu, 31 Dec 2026 00:00:00 GMT</pubDate></item>
 <item><title>見切れプレビュー</title><description>動画編集で素材の縦横比が混在するとき、中央を切り抜く場合と余白を残す場合の両方を比較できます。</description><link>https://ideas.toukanno.com/ideas/2026-12-27.html</link><guid>https://ideas.toukanno.com/ideas/2026-12-27.html</guid><category>写真と映像</category><pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate></item>
 <item><title>つづきメモ</title><description>再開するときに、一つ目の操作がわかるメモ</description><link>https://ideas.toukanno.com/ideas/2026-12-26.html</link><guid>https://ideas.toukanno.com/ideas/2026-12-26.html</guid><category>ビジネス</category><pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate></item>
